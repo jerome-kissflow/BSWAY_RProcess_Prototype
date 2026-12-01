@@ -29,10 +29,10 @@ export default function Approvals() {
   return (
     <>
       <PageHeader title="Approvals" sub="R0 escalations for Area Directors and R1 Gate requests for DOA approvers" />
-      <Card title="R0 escalations" sub="Flagged Win / Execute / Profit answers – approve or reject each line">
+      <Card delay={4} title="R0 escalations" sub="Flagged Win / Execute / Profit answers – approve or reject each line">
         <div className="space-y-2">{ad.length ? ad.map((o) => <Row key={o.id} o={o} kind="ad" />) : <Empty icon={Inbox} title="No escalations waiting" />}</div>
       </Card>
-      <Card className="mt-4" title="R1 Gate – approval to submit bid" sub="Approvers derived from the DOA matrix">
+      <Card delay={5} className="mt-4" title="R1 Gate – approval to submit bid" sub="Approvers derived from the DOA matrix">
         <div className="space-y-2">{gate.length ? gate.map((o) => <Row key={o.id} o={o} kind="gate" />) : <Empty icon={Inbox} title="No gate requests waiting" />}</div>
       </Card>
     </>

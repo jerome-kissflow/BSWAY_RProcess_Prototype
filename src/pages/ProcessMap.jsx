@@ -70,7 +70,7 @@ export function OppFlow({ o }) {
   const next = o.closed ? `Closed – ${o.closed}` : o.stage === "R0" ? `${o.owner} to complete R0` : o.stage === "AD" ? `Area Director to decide on ${flaggedOf(o).length} flagged answer(s)`
     : o.stage === "R1" ? (gr.ready ? "CommOps to request the R1 Gate" : `${gr.required.length - gr.done.length} workstream(s) still open`) : o.stage === "R1G" ? "DOA approvers to approve bid submission" : "Next stage owner";
   return (
-    <Card title="Workflow" sub="Where this opportunity is, and who acts next" action={<Badge tone="gold">Next: {next}</Badge>}>
+    <Card delay={4} title="Workflow" sub="Where this opportunity is, and who acts next" action={<Badge tone="gold">Next: {next}</Badge>}>
       <FlowDiagram o={o} />
     </Card>
   );
@@ -86,7 +86,7 @@ export default function ProcessMap() {
           ["Stage gates block", "You can't request the next gate until the required answers, outputs and sign-offs are complete."],
           ["Parallel, not sequential", "After R0 Go, every R1 team starts at once – built for bids due within days."],
           ["Every decision on record", "Audit trail and one unique ID trace each opportunity from R0 through R5."],
-        ].map(([t, s]) => <Card key={t} title={t}><p className="text-sm text-muted">{s}</p></Card>)}
+        ].map(([t, s]) => <Card delay={5} key={t} title={t}><p className="text-sm text-muted">{s}</p></Card>)}
       </div>
     </>
   );

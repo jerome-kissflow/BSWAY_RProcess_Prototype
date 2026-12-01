@@ -20,7 +20,18 @@ All people, customers and figures are **fictional demo data**. Changes you make 
 | **Workflow** | Per-opportunity diagram: "you are here" and who acts next, plus the full process map |
 | **Opportunity record** | Salesforce header (read-only), data-quality block (start date in the past), stage tracker, gate summary, audit trail |
 
+## Built for a smooth demo
+
+- **Guided demo**: a 10-step tour (top bar, or the welcome screen on first visit). It switches role and page automatically and explains each screen.
+- **⌘/Ctrl + K search**: jump to any opportunity, customer or page.
+- **Outcome screens**: animated confirmation after R0 submit, Area Director decisions and the R1 Gate.
+- **Motion**: count-up KPIs, staggered card entrances, an animated stage tracker and animated charts. Respects the "reduce motion" setting.
+- **R0 auto-advance**: after each answer the form glides to the next unanswered question, and each section shows its own progress.
+
 ## Suggested demo path
+
+Click **Guided demo**, or follow these steps yourself:
+
 
 1. **Leadership → Dashboard**: the portfolio view.
 2. Switch to **Sales Rep**, open an R0 that's ready to complete (e.g. *Hospital Tower Facade*), answer, flag one item, add a comment, and submit.

@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 import { Check, Circle, X } from "lucide-react";
 import { STAGES } from "../data";
 
@@ -13,6 +14,31 @@ const TONES = {
   muted: "bg-[#f1eeea] text-muted",
 };
 
+// Animated number: counts up from 0 to the value, keeping any prefix/suffix ("$271M", "69%", "0.8 d")
+export function CountUp({ value, duration = 900 }) {
+  const m = String(value).match(/^([^\d-]*)(-?[\d,]*\.?\d+)(.*)$/);
+  const target = m ? parseFloat(m[2].replace(/,/g, "")) : null;
+  const decimals = m && m[2].includes(".") ? m[2].split(".")[1].length : 0;
+  const [n, setN] = useState(target === null ? value : 0);
+  const raf = useRef();
+  useEffect(() => {
+    if (target === null) return;
+    const start = performance.now();
+    const tick = (t) => {
+      const p = Math.min(1, (t - start) / duration);
+      const e = 1 - Math.pow(1 - p, 3);
+      setN(target * e);
+      if (p < 1) raf.current = requestAnimationFrame(tick);
+    };
+    raf.current = requestAnimationFrame(tick);
+    // If the tab is hidden, rAF never fires; make sure the final value still shows
+    const done = setTimeout(() => setN(target), duration + 400);
+    return () => { cancelAnimationFrame(raf.current); clearTimeout(done); };
+  }, [target]);
+  if (target === null) return <>{value}</>;
+  return <>{m[1]}{n.toFixed(decimals)}{m[3]}</>;
+}
+
 export function Badge({ tone = "muted", children, className }) {
   return <span className={cx("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap", TONES[tone], className)}>{children}</span>;
 }
@@ -26,12 +52,12 @@ export function Button({ variant = "primary", size = "md", className, children, 
     ok: "bg-ok text-white hover:brightness-95",
   }[variant];
   const s = size === "sm" ? "h-8 px-3 text-xs" : "h-10 px-4 text-sm";
-  return <button className={cx("inline-flex items-center justify-center gap-2 rounded-lg font-semibold transition", v, s, className)} {...p}>{children}</button>;
+  return <button className={cx("press inline-flex items-center justify-center gap-2 rounded-lg font-semibold transition", v, s, className)} {...p}>{children}</button>;
 }
 
-export function Card({ className, children, title, action, sub }) {
+export function Card({ className, children, title, action, sub, delay = 0 }) {
   return (
-    <div className={cx("card", className)}>
+    <div className={cx("card rise", className)} style={{ animationDelay: `${delay * 70}ms` }}>
       {(title || action) && (
         <div className="flex items-start justify-between gap-3 px-5 pt-4">
           <div>
@@ -46,14 +72,14 @@ export function Card({ className, children, title, action, sub }) {
   );
 }
 
-export function Stat({ label, value, sub, icon: Icon, tone = "brand", trend }) {
+export function Stat({ label, value, sub, icon: Icon, tone = "brand", trend, delay = 0 }) {
   const ring = { brand: "bg-brand-soft text-brand", gold: "bg-gold-soft text-[#9a6510]", ok: "bg-ok-soft text-ok", warn: "bg-warn-soft text-warn", info: "bg-info-soft text-info", bad: "bg-bad-soft text-bad" }[tone];
   return (
-    <div className="card flex items-start gap-4 p-4">
-      {Icon && <div className={cx("grid h-10 w-10 shrink-0 place-items-center rounded-xl", ring)}><Icon size={19} /></div>}
+    <div className="card lift rise flex items-start gap-4 p-4" style={{ animationDelay: `${delay * 70}ms` }}>
+      {Icon && <div className={cx("pop grid h-10 w-10 shrink-0 place-items-center rounded-xl", ring)} style={{ animationDelay: `${delay * 70 + 120}ms` }}><Icon size={19} /></div>}
       <div className="min-w-0">
         <div className="text-xs font-medium text-muted">{label}</div>
-        <div className="mt-0.5 text-2xl font-bold tracking-tight text-ink">{value}</div>
+        <div className="mt-0.5 text-2xl font-bold tracking-tight text-ink tabular-nums"><CountUp value={value} /></div>
         {sub && <div className="mt-0.5 text-xs text-muted">{sub}{trend && <span className={cx("ml-1 font-semibold", trend.startsWith("-") ? "text-ok" : "text-ok")}>{trend}</span>}</div>}
       </div>
     </div>
@@ -89,9 +115,9 @@ export function StageTracker({ opp, compact }) {
         return (
           <div key={s.id} className="flex flex-1 items-center">
             <div className="flex min-w-[78px] flex-col items-center text-center">
-              <div className={cx("grid h-7 w-7 place-items-center rounded-full border-2 text-[11px] font-bold",
+              <div style={{ animationDelay: `${i * 60}ms` }} className={cx("pop grid h-7 w-7 place-items-center rounded-full border-2 text-[11px] font-bold",
                 done && "border-ok bg-ok text-white",
-                active && "border-gold bg-gold text-ink ring-4 ring-gold/20",
+                active && "pulse-ring border-gold bg-gold text-ink",
                 stopped && "border-bad bg-bad text-white",
                 !done && !active && !stopped && "border-line bg-white text-muted")}>
                 {done ? <Check size={14} /> : stopped ? <X size={14} /> : active ? <Circle size={8} fill="currentColor" /> : i + 1}
@@ -99,7 +125,7 @@ export function StageTracker({ opp, compact }) {
               {!compact && <div className={cx("mt-1.5 text-[11px] font-semibold", active ? "text-ink" : "text-muted")}>{s.short}</div>}
               {!compact && <div className="text-[10px] leading-tight text-muted">{s.label}</div>}
             </div>
-            {i < STAGES.length - 1 && <div className={cx("mx-1 h-0.5 flex-1 rounded", i < cur ? "bg-ok" : "bg-line")} />}
+            {i < STAGES.length - 1 && <div className="relative mx-1 h-0.5 flex-1 overflow-hidden rounded bg-line">{i < cur && <div className="drawline absolute inset-0 bg-ok" style={{ animationDelay: `${150 + i * 90}ms` }} />}</div>}
           </div>
         );
       })}

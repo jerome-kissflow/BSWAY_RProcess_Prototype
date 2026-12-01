@@ -31,7 +31,7 @@ export function R1Workstreams({ o }) {
             const s = o.r1.workstreams[w.id];
             const Icon = ICONS[w.icon];
             return (
-              <div key={w.id} className={cx("card flex flex-col p-4", s.status === "Complete" && "border-ok/40")}>
+              <div key={w.id} style={{ animationDelay: `${WORKSTREAMS.indexOf(w) * 70}ms` }} className={cx("card lift rise flex flex-col p-4", s.status === "Complete" && "border-ok/40")}>
                 <div className="flex items-start gap-3">
                   <div className={cx("grid h-10 w-10 shrink-0 place-items-center rounded-xl", s.status === "Complete" ? "bg-ok-soft text-ok" : "bg-brand-soft text-brand")}><Icon size={19} /></div>
                   <div className="min-w-0 flex-1">
@@ -58,7 +58,7 @@ export function R1Workstreams({ o }) {
         </div>
       </div>
       <div className="space-y-3 xl:sticky xl:top-20 xl:self-start">
-        <Card title="R1 Gate readiness" sub="Approval to submit the bid">
+        <Card delay={4} title="R1 Gate readiness" sub="Approval to submit the bid">
           <div className="space-y-2">
             {gr.required.map((k) => {
               const w = WORKSTREAMS.find((x) => x.id === k);
@@ -98,7 +98,7 @@ export function BidPlan({ o }) {
   const editable = ["sales", "commops"].includes(roleId) && !o.closed;
   return (
     <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1fr_320px]">
-      <Card title="Bid Plan – sales → estimating handover" sub="Optional guidance. Fill in what's known; it never blocks the R1 Gate."
+      <Card delay={5} title="Bid Plan – sales → estimating handover" sub="Optional guidance. Fill in what's known; it never blocks the R1 Gate."
         action={<Badge tone="muted">Optional</Badge>}>
         <div className="mb-4 grid grid-cols-2 gap-3 rounded-xl bg-[#faf7f4] p-4 text-sm md:grid-cols-4">
           <div><div className="text-[11px] uppercase text-muted">R0 outcome</div><div className="font-semibold text-ink">{o.r0.outcome || "—"}</div></div>
@@ -129,7 +129,7 @@ export function BidPlan({ o }) {
 export function Clarifications({ o }) {
   const [inc, setInc] = useState(() => Object.fromEntries(CLARIFICATIONS.map((c) => [c.id, c.rule === "mandatory" || (c.group === "Scaffold Rental" && o.serviceLines.includes("Scaffold")) || (c.group === "Insulation" && o.serviceLines.includes("Insulation")) || (c.group === "Escalation" && o.months > 12)])));
   return (
-    <Card title="Clarifications" sub={`Suggested from the opportunity: ${o.contractType} · ${o.serviceLines.join(", ")} · ${o.months} months`}
+    <Card delay={6} title="Clarifications" sub={`Suggested from the opportunity: ${o.contractType} · ${o.serviceLines.join(", ")} · ${o.months} months`}
       action={<Badge tone="gold"><Sparkles size={11} /> Auto-suggested</Badge>}>
       <div className="divide-y divide-line">
         {CLARIFICATIONS.map((c) => (

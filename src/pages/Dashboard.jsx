@@ -51,7 +51,7 @@ function PipelineByStage({ data }) {
         <XAxis dataKey="stage" tick={axis} axisLine={false} tickLine={false} />
         <YAxis tick={axis} axisLine={false} tickLine={false} tickFormatter={(v) => `$${v}M`} />
         <Tooltip {...tip} formatter={(v, n, p) => [`$${v.toFixed(1)}M · ${p.payload.count} opps`, p.payload.label]} />
-        <Bar isAnimationActive={false} dataKey="value" radius={[6, 6, 0, 0]} maxBarSize={44}>
+        <Bar animationDuration={900} animationEasing="ease-out" dataKey="value" radius={[6, 6, 0, 0]} maxBarSize={44}>
           {data.map((d, i) => <Cell key={i} fill={i === 1 || i === 3 ? C.gold : C.brand} />)}
         </Bar>
       </BarChart>
@@ -69,21 +69,21 @@ function LeadershipDash() {
     <>
       <PageHeader title="Leadership overview" sub="Bid pipeline, stage-gate flow and approvals across all regions" />
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat icon={BriefcaseBusiness} label="Active R-Processes" value={open.length} sub={`${opps.length - open.length} closed this quarter`} />
-        <Stat icon={DollarSign} tone="gold" label="Open pipeline value" value={fmtMoney(open.reduce((a, o) => a + o.value, 0))} sub="R0 to R5" />
-        <Stat icon={Gauge} tone="ok" label="R0 Go rate (Nov)" value={`${Math.round((nov.go / (nov.go + nov.nogo)) * 100)}%`} sub="Target 80% – bad bids now filtered" />
-        <Stat icon={Timer} tone="info" label="Avg days to R1 gate" value={`${nov.cycle}`} sub="Was 14.2 in Jun" trend="  ▼ 29%" />
+        <Stat delay={0} icon={BriefcaseBusiness} label="Active R-Processes" value={open.length} sub={`${opps.length - open.length} closed this quarter`} />
+        <Stat delay={1} icon={DollarSign} tone="gold" label="Open pipeline value" value={fmtMoney(open.reduce((a, o) => a + o.value, 0))} sub="R0 to R5" />
+        <Stat delay={2} icon={Gauge} tone="ok" label="R0 Go rate (Nov)" value={`${Math.round((nov.go / (nov.go + nov.nogo)) * 100)}%`} sub="Target 80% – bad bids now filtered" />
+        <Stat delay={3} icon={Timer} tone="info" label="Avg days to R1 gate" value={`${nov.cycle}`} sub="Was 14.2 in Jun" trend="  ▼ 29%" />
       </div>
       <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-3">
-        <Card className="xl:col-span-2" title="Pipeline by stage" sub="Open value ($M). Gold bars are approval steps.">
+        <Card delay={4} className="xl:col-span-2" title="Pipeline by stage" sub="Open value ($M). Gold bars are approval steps.">
           <PipelineByStage data={byStage} />
         </Card>
-        <Card title="Bid deadlines" sub="Next due across the portfolio" action={<Badge tone="warn">{pending} awaiting approval</Badge>}>
+        <Card delay={5} title="Bid deadlines" sub="Next due across the portfolio" action={<Badge tone="warn">{pending} awaiting approval</Badge>}>
           <DueList list={due} />
         </Card>
       </div>
       <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-3">
-        <Card title="R0 decisions per month" sub="Go vs No-Go, and Area Director overrides">
+        <Card delay={6} title="R0 decisions per month" sub="Go vs No-Go, and Area Director overrides">
           <ResponsiveContainer width="100%" height={230}>
             <ComposedChart data={MONTHLY} margin={{ left: -20, right: 6 }}>
               <CartesianGrid vertical={false} stroke={C.line} />
@@ -91,38 +91,38 @@ function LeadershipDash() {
               <YAxis tick={axis} axisLine={false} tickLine={false} />
               <Tooltip {...tip} />
               <Legend iconType="circle" wrapperStyle={{ fontSize: 11 }} />
-              <Bar isAnimationActive={false} dataKey="go" name="Go" stackId="a" fill={C.ok} maxBarSize={26} />
-              <Bar isAnimationActive={false} dataKey="nogo" name="No-Go" stackId="a" fill={C.brand} radius={[5, 5, 0, 0]} maxBarSize={26} />
-              <Line isAnimationActive={false} dataKey="overrides" name="AD overrides" stroke={C.gold} strokeWidth={2.5} dot={{ r: 3 }} />
+              <Bar animationDuration={900} animationEasing="ease-out" dataKey="go" name="Go" stackId="a" fill={C.ok} maxBarSize={26} />
+              <Bar animationDuration={900} animationEasing="ease-out" dataKey="nogo" name="No-Go" stackId="a" fill={C.brand} radius={[5, 5, 0, 0]} maxBarSize={26} />
+              <Line animationDuration={900} animationEasing="ease-out" dataKey="overrides" name="AD overrides" stroke={C.gold} strokeWidth={2.5} dot={{ r: 3 }} />
             </ComposedChart>
           </ResponsiveContainer>
         </Card>
-        <Card title="Why opportunities stop" sub="No-Go reasons, last 6 months">
+        <Card delay={7} title="Why opportunities stop" sub="No-Go reasons, last 6 months">
           <ResponsiveContainer width="100%" height={230}>
             <BarChart data={NOGO_BREAKDOWN} layout="vertical" margin={{ left: 30, right: 16 }}>
               <XAxis type="number" hide />
               <YAxis type="category" dataKey="reason" tick={{ ...axis, fontSize: 11 }} width={140} axisLine={false} tickLine={false} />
               <Tooltip {...tip} />
-              <Bar isAnimationActive={false} dataKey="count" fill={C.brand} radius={[0, 6, 6, 0]} maxBarSize={18} label={{ position: "right", fontSize: 11, fill: C.ink }} />
+              <Bar animationDuration={900} animationEasing="ease-out" dataKey="count" fill={C.brand} radius={[0, 6, 6, 0]} maxBarSize={18} label={{ position: "right", fontSize: 11, fill: C.ink }} />
             </BarChart>
           </ResponsiveContainer>
         </Card>
-        <Card title="Open value by region" sub="$M">
+        <Card delay={8} title="Open value by region" sub="$M">
           <ResponsiveContainer width="100%" height={230}>
             <BarChart data={regions} layout="vertical" margin={{ left: 18, right: 30 }}>
               <XAxis type="number" hide />
               <YAxis type="category" dataKey="region" tick={axis} width={110} axisLine={false} tickLine={false} />
               <Tooltip {...tip} formatter={(v) => `$${v.toFixed(1)}M`} />
-              <Bar isAnimationActive={false} dataKey="value" fill={C.gold} radius={[0, 6, 6, 0]} maxBarSize={18} label={{ position: "right", fontSize: 11, fill: C.ink, formatter: (v) => `$${v.toFixed(0)}M` }} />
+              <Bar animationDuration={900} animationEasing="ease-out" dataKey="value" fill={C.gold} radius={[0, 6, 6, 0]} maxBarSize={18} label={{ position: "right", fontSize: 11, fill: C.ink, formatter: (v) => `$${v.toFixed(0)}M` }} />
             </BarChart>
           </ResponsiveContainer>
         </Card>
       </div>
       <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <Card title="November R0 outcomes" sub="31 opportunities evaluated">
+        <Card delay={4} title="November R0 outcomes" sub="31 opportunities evaluated">
           <ResponsiveContainer width="100%" height={200}>
             <PieChart>
-              <Pie isAnimationActive={false} data={outcome} dataKey="value" innerRadius={55} outerRadius={80} paddingAngle={2}>
+              <Pie animationDuration={900} animationEasing="ease-out" data={outcome} dataKey="value" innerRadius={55} outerRadius={80} paddingAngle={2}>
                 {outcome.map((d) => <Cell key={d.name} fill={d.color} />)}
               </Pie>
               <Tooltip {...tip} />
@@ -130,7 +130,7 @@ function LeadershipDash() {
             </PieChart>
           </ResponsiveContainer>
         </Card>
-        <Card className="lg:col-span-2" title="What changed with the new R0" sub="Effect of the redesigned Opportunity Evaluation">
+        <Card delay={5} className="lg:col-span-2" title="What changed with the new R0" sub="Effect of the redesigned Opportunity Evaluation">
           <div className="grid gap-3 sm:grid-cols-3">
             {[
               ["2 min", "to complete R0", "16 Yes/No questions, no weighted score"],
@@ -166,13 +166,13 @@ function CommOpsDash() {
     <>
       <PageHeader title="CommOps control room" sub="Keep every opportunity moving through the stage gates" />
       <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
-        <Stat icon={ClipboardList} label="In R0 evaluation" value={open.filter((o) => o.stage === "R0").length} sub="Owners completing R0" />
-        <Stat icon={ShieldCheck} tone="gold" label="With Area Directors" value={open.filter((o) => o.stage === "AD").length} sub="Flagged answers to approve" />
-        <Stat icon={BriefcaseBusiness} tone="info" label="In R1 bid prep" value={r1.length} sub="Workstreams in parallel" />
-        <Stat icon={CheckCircle2} tone="ok" label="Gate-ready" value={r1.filter((o) => gateReadiness(o).ready).length} sub="Can request R1 Gate" />
+        <Stat delay={0} icon={ClipboardList} label="In R0 evaluation" value={open.filter((o) => o.stage === "R0").length} sub="Owners completing R0" />
+        <Stat delay={1} icon={ShieldCheck} tone="gold" label="With Area Directors" value={open.filter((o) => o.stage === "AD").length} sub="Flagged answers to approve" />
+        <Stat delay={2} icon={BriefcaseBusiness} tone="info" label="In R1 bid prep" value={r1.length} sub="Workstreams in parallel" />
+        <Stat delay={3} icon={CheckCircle2} tone="ok" label="Gate-ready" value={r1.filter((o) => gateReadiness(o).ready).length} sub="Can request R1 Gate" />
       </div>
       <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-3">
-        <Card className="xl:col-span-2" title="R1 workstream board" sub="Every R1 opportunity and the status of each parallel workstream">
+        <Card delay={6} className="xl:col-span-2" title="R1 workstream board" sub="Every R1 opportunity and the status of each parallel workstream">
           <div className="overflow-x-auto scrollbar-thin">
             <table className="w-full min-w-[860px] text-sm">
               <thead>
@@ -187,7 +187,7 @@ function CommOpsDash() {
                     <td className="py-2.5 pr-3"><div className="font-semibold text-ink">{o.name}</div><div className="text-xs text-muted">{o.id} · due {fmtDate(o.bidDue)}</div></td>
                     {WORKSTREAMS.map((w) => {
                       const s = o.r1.workstreams[w.id].status;
-                      return <td key={w.id} className="px-1 text-center"><span className={cx("inline-block w-full whitespace-nowrap rounded-md px-1.5 py-1 text-[10.5px] font-semibold", tone[s])}>{s}</span></td>;
+                      return <td key={w.id} className="px-1 text-center"><span className={cx("ws-pill inline-block w-full whitespace-nowrap rounded-md px-1.5 py-1 text-[10.5px] font-semibold", tone[s])}>{s}</span></td>;
                     })}
                   </tr>
                 ))}
@@ -195,7 +195,7 @@ function CommOpsDash() {
             </table>
           </div>
         </Card>
-        <Card title="Needs attention" sub={`${attention.length} items`}>
+        <Card delay={7} title="Needs attention" sub={`${attention.length} items`}>
           <div className="space-y-2">
             {attention.slice(0, 7).map(({ o, tone, text }, i) => (
               <Link key={i} to={`/opportunity/${o.id}`} className="flex gap-3 rounded-lg border border-line p-3 hover:bg-[#faf7f4]">
@@ -206,7 +206,7 @@ function CommOpsDash() {
           </div>
         </Card>
       </div>
-      <div className="mt-4"><Card title="Pipeline by stage" sub="Open value ($M)"><PipelineByStage data={byStage} /></Card></div>
+      <div className="mt-4"><Card delay={8} title="Pipeline by stage" sub="Open value ($M)"><PipelineByStage data={byStage} /></Card></div>
     </>
   );
 }
@@ -226,15 +226,15 @@ function SalesDash() {
         </div>
       )}
       <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
-        <Stat icon={BriefcaseBusiness} label="My active opportunities" value={mine.filter((o) => !o.closed).length} />
-        <Stat icon={DollarSign} tone="gold" label="My pipeline" value={fmtMoney(mine.filter((o) => !o.closed).reduce((a, o) => a + o.value, 0))} />
-        <Stat icon={ShieldCheck} tone="info" label="Waiting on approval" value={mine.filter((o) => o.stage === "AD" || o.stage === "R1G").length} />
-        <Stat icon={Ban} tone="bad" label="Closed No-Go" value={mine.filter((o) => o.closed === "No-Go").length} />
+        <Stat delay={0} icon={BriefcaseBusiness} label="My active opportunities" value={mine.filter((o) => !o.closed).length} />
+        <Stat delay={1} icon={DollarSign} tone="gold" label="My pipeline" value={fmtMoney(mine.filter((o) => !o.closed).reduce((a, o) => a + o.value, 0))} />
+        <Stat delay={2} icon={ShieldCheck} tone="info" label="Waiting on approval" value={mine.filter((o) => o.stage === "AD" || o.stage === "R1G").length} />
+        <Stat delay={3} icon={Ban} tone="bad" label="Closed No-Go" value={mine.filter((o) => o.closed === "No-Go").length} />
       </div>
-      <Card className="mt-4" title="My opportunities">
+      <Card delay={4} className="mt-4" title="My opportunities">
         <div className="space-y-3">
           {mine.map((o) => (
-            <Link key={o.id} to={`/opportunity/${o.id}`} className="block rounded-xl border border-line p-4 hover:border-gold/60 hover:bg-[#fffdf9]">
+            <Link key={o.id} to={`/opportunity/${o.id}`} className="lift block rounded-xl border border-line p-4 hover:border-gold/60 hover:bg-[#fffdf9]">
               <div className="mb-3 flex flex-wrap items-center gap-2">
                 <span className="font-semibold text-ink">{o.name}</span><span className="text-sm text-muted">· {o.customer} · {fmtMoney(o.value)}</span>
                 <span className="flex-1" /><Badge tone={stageOf(o).tone}>{stageOf(o).label}</Badge>
@@ -271,13 +271,13 @@ function ADDash() {
     <>
       <PageHeader title="Area Director approvals" sub={`${area} area · R0 escalations that need your decision`} />
       <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
-        <Stat icon={ShieldCheck} tone="gold" label="Waiting for you" value={queue.length} sub="Oldest: 1 day" />
-        <Stat icon={CheckCircle2} tone="ok" label="Approved (90 days)" value={14} sub="With mitigation notes" />
-        <Stat icon={Ban} tone="bad" label="Rejected (90 days)" value={3} sub="Closed as No-Go" />
-        <Stat icon={Timer} tone="info" label="Avg decision time" value="0.8 d" sub="Target < 2 days" />
+        <Stat delay={0} icon={ShieldCheck} tone="gold" label="Waiting for you" value={queue.length} sub="Oldest: 1 day" />
+        <Stat delay={1} icon={CheckCircle2} tone="ok" label="Approved (90 days)" value={14} sub="With mitigation notes" />
+        <Stat delay={2} icon={Ban} tone="bad" label="Rejected (90 days)" value={3} sub="Closed as No-Go" />
+        <Stat delay={3} icon={Timer} tone="info" label="Avg decision time" value="0.8 d" sub="Target < 2 days" />
       </div>
       <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-3">
-        <Card className="xl:col-span-2" title="Your queue">
+        <Card delay={5} className="xl:col-span-2" title="Your queue">
           {queue.length === 0 ? <div className="py-8 text-center text-sm text-muted">Nothing waiting. 🎉</div> : (
             <div className="space-y-3">
               {queue.map((o) => (
@@ -295,7 +295,7 @@ function ADDash() {
             </div>
           )}
         </Card>
-        <Card title="Recent decisions">
+        <Card delay={6} title="Recent decisions">
           <div className="space-y-3">
             {decided.map((o) => (
               <Link key={o.id} to={`/opportunity/${o.id}`} className="flex items-center gap-3">
@@ -319,24 +319,24 @@ function TeamDash() {
     <>
       <PageHeader title="R1 team workload" sub="Parallel workstreams launched after each R0 Go" />
       <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
-        <Stat icon={ClipboardList} label="Open R1 tasks" value={tasks.length} />
-        <Stat icon={CalendarClock} tone="bad" label="Due in 3 days" value={tasks.filter((t) => daysFrom(t.s.due) <= 3).length} />
-        <Stat icon={AlertTriangle} tone="gold" label="Waiting on input" value={tasks.filter((t) => t.s.status === "Waiting").length} />
-        <Stat icon={CheckCircle2} tone="ok" label="Completed this week" value={11} />
+        <Stat delay={0} icon={ClipboardList} label="Open R1 tasks" value={tasks.length} />
+        <Stat delay={1} icon={CalendarClock} tone="bad" label="Due in 3 days" value={tasks.filter((t) => daysFrom(t.s.due) <= 3).length} />
+        <Stat delay={2} icon={AlertTriangle} tone="gold" label="Waiting on input" value={tasks.filter((t) => t.s.status === "Waiting").length} />
+        <Stat delay={3} icon={CheckCircle2} tone="ok" label="Completed this week" value={11} />
       </div>
       <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-3">
-        <Card className="xl:col-span-2" title="Open tasks by team">
+        <Card delay={7} className="xl:col-span-2" title="Open tasks by team">
           <ResponsiveContainer width="100%" height={240}>
             <BarChart data={byTeam} margin={{ left: -20 }}>
               <CartesianGrid vertical={false} stroke={C.line} />
               <XAxis dataKey="team" tick={axis} axisLine={false} tickLine={false} />
               <YAxis tick={axis} axisLine={false} tickLine={false} allowDecimals={false} />
               <Tooltip {...tip} />
-              <Bar isAnimationActive={false} dataKey="open" fill={C.brand} radius={[6, 6, 0, 0]} maxBarSize={40} />
+              <Bar animationDuration={900} animationEasing="ease-out" dataKey="open" fill={C.brand} radius={[6, 6, 0, 0]} maxBarSize={40} />
             </BarChart>
           </ResponsiveContainer>
         </Card>
-        <Card title="Due next" action={<Link to="/tasks" className="text-xs font-semibold text-brand">All tasks →</Link>}>
+        <Card delay={8} title="Due next" action={<Link to="/tasks" className="text-xs font-semibold text-brand">All tasks →</Link>}>
           <div className="space-y-2">
             {[...tasks].sort((a, b) => a.s.due.localeCompare(b.s.due)).slice(0, 6).map((t, i) => (
               <Link key={i} to={`/opportunity/${t.o.id}/r1`} className="flex items-center gap-3 rounded-lg p-2 hover:bg-[#faf7f4]">

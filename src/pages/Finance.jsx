@@ -41,13 +41,13 @@ export function ScheduleOfValues({ o }) {
         <Badge tone="gold">New module</Badge>
       </div>
       <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
-        <Stat icon={Users} label="Peak headcount" value={peak} sub={`Average ${avg} – what the old form captured`} />
-        <Stat icon={Truck} tone="gold" label="Peak scaffold on site" value={`${Math.max(...tons)} t`} sub="Parabolic, not flat" />
-        <Stat icon={Scale} tone={balanced ? "ok" : "warn"} label="ERR check" value={fmtPct(err)} sub={balanced ? "Rental, ERR and fleet tie out" : "Out of balance – review rental vs fleet"} />
-        <Stat icon={TrendingUp} tone="info" label="Duration" value={`${m} months`} sub={`${o.contractType} contract`} />
+        <Stat delay={0} icon={Users} label="Peak headcount" value={peak} sub={`Average ${avg} – what the old form captured`} />
+        <Stat delay={1} icon={Truck} tone="gold" label="Peak scaffold on site" value={`${Math.max(...tons)} t`} sub="Parabolic, not flat" />
+        <Stat delay={2} icon={Scale} tone={balanced ? "ok" : "warn"} label="ERR check" value={fmtPct(err)} sub={balanced ? "Rental, ERR and fleet tie out" : "Out of balance – review rental vs fleet"} />
+        <Stat delay={3} icon={TrendingUp} tone="info" label="Duration" value={`${m} months`} sub={`${o.contractType} contract`} />
       </div>
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-        <Card title="Headcount curve by discipline" sub="Workers on site per month">
+        <Card delay={4} title="Headcount curve by discipline" sub="Workers on site per month">
           <ResponsiveContainer width="100%" height={260}>
             <AreaChart data={headcount} margin={{ left: -20, right: 8 }}>
               <CartesianGrid vertical={false} stroke="#ebe6e1" />
@@ -56,11 +56,11 @@ export function ScheduleOfValues({ o }) {
               <Tooltip {...tip} />
               <Legend iconType="circle" wrapperStyle={{ fontSize: 11 }} />
               <ReferenceLine y={avg} stroke="#8a827b" strokeDasharray="4 4" label={{ value: `avg ${avg}`, position: "insideTopRight", fontSize: 10, fill: "#8a827b" }} />
-              {series.map((s, i) => <Area isAnimationActive={false} key={s.d} type="monotone" dataKey={s.d} stackId="1" stroke={PALETTE[i]} fill={PALETTE[i]} fillOpacity={0.75} />)}
+              {series.map((s, i) => <Area animationDuration={900} animationEasing="ease-out" key={s.d} type="monotone" dataKey={s.d} stackId="1" stroke={PALETTE[i]} fill={PALETTE[i]} fillOpacity={0.75} />)}
             </AreaChart>
           </ResponsiveContainer>
         </Card>
-        <Card title="Fleet curve by major group" sub="What is on rent, and when">
+        <Card delay={5} title="Fleet curve by major group" sub="What is on rent, and when">
           <ResponsiveContainer width="100%" height={260}>
             <ComposedChart data={fleet} margin={{ left: -10, right: 0 }}>
               <CartesianGrid vertical={false} stroke="#ebe6e1" />
@@ -69,13 +69,13 @@ export function ScheduleOfValues({ o }) {
               <YAxis yAxisId="u" orientation="right" tick={axis} axisLine={false} tickLine={false} />
               <Tooltip {...tip} />
               <Legend iconType="circle" wrapperStyle={{ fontSize: 11 }} />
-              <Area isAnimationActive={false} yAxisId="t" type="monotone" dataKey="Scaffold (tons)" stroke="#7d292b" fill="#7d292b" fillOpacity={0.18} strokeWidth={2} />
-              <Line isAnimationActive={false} yAxisId="u" type="stepAfter" dataKey="Motorized (units)" stroke="#eaa22e" strokeWidth={2.5} dot={false} />
+              <Area animationDuration={900} animationEasing="ease-out" yAxisId="t" type="monotone" dataKey="Scaffold (tons)" stroke="#7d292b" fill="#7d292b" fillOpacity={0.18} strokeWidth={2} />
+              <Line animationDuration={900} animationEasing="ease-out" yAxisId="u" type="stepAfter" dataKey="Motorized (units)" stroke="#eaa22e" strokeWidth={2.5} dot={false} />
             </ComposedChart>
           </ResponsiveContainer>
         </Card>
       </div>
-      <Card title="Open design points (for the BrandSafway working session)">
+      <Card delay={6} title="Open design points (for the BrandSafway working session)">
         <ul className="grid gap-2 text-sm text-muted md:grid-cols-2">
           <li>• Fleet groups: scaffold and motorized only, or also hoists and others?</li>
           <li>• Headcount disciplines: tied to service lines, or a separate craft list?</li>
@@ -96,13 +96,13 @@ export function FinancialSummary({ o }) {
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
-        <Stat icon={Wallet} label="Total revenue" value={fmtMoney(f.revenue)} sub={`${o.months}-month contract`} />
-        <Stat icon={TrendingUp} tone="gold" label="Contract GP (CGP)" value={fmtPct(f.cgpPct)} sub={fmtMoney(f.cgp)} />
-        <Stat icon={TrendingUp} tone="info" label="EBITDA" value={fmtPct(f.ebitdaPct)} sub={fmtMoney(f.ebitda)} />
-        <Stat icon={Wallet} tone={trough < -0.15 * f.revenue ? "bad" : "ok"} label="Peak cash exposure" value={fmtMoney(Math.abs(trough))} sub={`Cash positive from M${firstPositive + 1}`} />
+        <Stat delay={0} icon={Wallet} label="Total revenue" value={fmtMoney(f.revenue)} sub={`${o.months}-month contract`} />
+        <Stat delay={1} icon={TrendingUp} tone="gold" label="Contract GP (CGP)" value={fmtPct(f.cgpPct)} sub={fmtMoney(f.cgp)} />
+        <Stat delay={2} icon={TrendingUp} tone="info" label="EBITDA" value={fmtPct(f.ebitdaPct)} sub={fmtMoney(f.ebitda)} />
+        <Stat delay={3} icon={Wallet} tone={trough < -0.15 * f.revenue ? "bad" : "ok"} label="Peak cash exposure" value={fmtMoney(Math.abs(trough))} sub={`Cash positive from M${firstPositive + 1}`} />
       </div>
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-5">
-        <Card className="xl:col-span-3" title="Financial summary" sub="Revenue and gross profit by category">
+        <Card delay={7} className="xl:col-span-3" title="Financial summary" sub="Revenue and gross profit by category">
           <table className="w-full text-sm">
             <thead><tr className="text-left text-[11px] uppercase tracking-wide text-muted"><th className="pb-2">Category</th><th className="pb-2 text-right">Revenue</th><th className="pb-2 text-right">Cost</th><th className="pb-2 text-right">GP $</th><th className="pb-2 text-right">GP %</th></tr></thead>
             <tbody>
@@ -117,7 +117,7 @@ export function FinancialSummary({ o }) {
             </tbody>
           </table>
         </Card>
-        <Card className="xl:col-span-2" title="KPIs vs branch AOP" sub={`${o.branch} targets`}>
+        <Card delay={8} className="xl:col-span-2" title="KPIs vs branch AOP" sub={`${o.branch} targets`}>
           <div className="space-y-3">
             {[...f.kpis, { k: "DSO (days)", contract: f.dso, target: f.dsoTarget, days: true }].map((k) => {
               const good = k.days ? k.contract <= k.target : k.contract >= k.target;
@@ -133,7 +133,7 @@ export function FinancialSummary({ o }) {
           <p className="mt-3 text-xs text-muted">Variances are shown to approvers, not blocked.</p>
         </Card>
       </div>
-      <Card title="As-bid cash flow" sub="Monthly net cash flow (bars) and cumulative position (line). Retention is held back and released at the end."
+      <Card delay={4} title="As-bid cash flow" sub="Monthly net cash flow (bars) and cumulative position (line). Retention is held back and released at the end."
         action={<div className="flex gap-1.5"><Badge tone="muted">Manual monthly %</Badge><Badge tone="gold">Subcontract & retention rows</Badge></div>}>
         <ResponsiveContainer width="100%" height={300}>
           <ComposedChart data={cf} margin={{ left: 10, right: 8 }}>
@@ -143,8 +143,8 @@ export function FinancialSummary({ o }) {
             <Tooltip {...tip} formatter={(v) => fmtMoney(Math.abs(v)).replace("$", v < 0 ? "-$" : "$")} />
             <Legend iconType="circle" wrapperStyle={{ fontSize: 11 }} />
             <ReferenceLine y={0} stroke="#3a3330" />
-            <Bar isAnimationActive={false} dataKey="net" name="Monthly net" maxBarSize={22} fill="#eaa22e" radius={[3, 3, 0, 0]} />
-            <Line isAnimationActive={false} dataKey="cumulative" name="Cumulative" stroke="#7d292b" strokeWidth={2.5} dot={false} />
+            <Bar animationDuration={900} animationEasing="ease-out" dataKey="net" name="Monthly net" maxBarSize={22} fill="#eaa22e" radius={[3, 3, 0, 0]} />
+            <Line animationDuration={900} animationEasing="ease-out" dataKey="cumulative" name="Cumulative" stroke="#7d292b" strokeWidth={2.5} dot={false} />
           </ComposedChart>
         </ResponsiveContainer>
         <div className="mt-3 grid gap-3 text-sm sm:grid-cols-3">

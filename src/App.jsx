@@ -1,6 +1,7 @@
 import { HashRouter, NavLink, Route, Routes, useLocation } from "react-router-dom";
 import { useState } from "react";
-import { LayoutDashboard, BriefcaseBusiness, ShieldCheck, ListChecks, Workflow, Users, RotateCcw, Menu, X, ChevronDown, CheckCircle2, AlertTriangle, XCircle } from "lucide-react";
+import { LayoutDashboard, BriefcaseBusiness, ShieldCheck, ListChecks, Workflow, Users, RotateCcw, Menu, X, ChevronDown, CheckCircle2, AlertTriangle, XCircle, Search, PlayCircle } from "lucide-react";
+import { CommandPalette, OutcomeModal, TourPanel, Welcome } from "./components/Extras";
 import { StoreProvider, useStore } from "./store";
 import { ROLES } from "./data";
 import { Avatar, cx } from "./components/ui";
@@ -73,14 +74,22 @@ function Sidebar({ open, onClose }) {
   );
 }
 
-function Topbar({ onMenu }) {
-  const { role, actions } = useStore();
+function Topbar({ onMenu, onSearch }) {
+  const { role, actions, tour } = useStore();
   const [open, setOpen] = useState(false);
   return (
     <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-line bg-white/90 px-4 backdrop-blur lg:px-8">
       <button className="lg:hidden" onClick={onMenu} aria-label="Open menu"><Menu size={20} /></button>
-      <div className="hidden text-sm text-muted md:block">Bid governance & handover · <span className="font-semibold text-ink">R0 → R5</span></div>
-      <div className="flex-1" />
+      <button onClick={onSearch} className="flex h-10 min-w-0 flex-1 items-center gap-2.5 rounded-xl border border-line bg-[#fcfbfa] px-3 text-sm text-muted transition hover:border-gold/50 hover:bg-white md:max-w-md">
+        <Search size={16} /><span className="truncate">Search opportunities, customers…</span>
+        <kbd className="ml-auto hidden rounded border border-line bg-white px-1.5 py-0.5 text-[10px] font-semibold sm:inline">⌘K</kbd>
+      </button>
+      <div className="hidden flex-1 md:block" />
+      {tour === null && (
+        <button onClick={() => actions.setTour(0)} className="press hidden h-10 items-center gap-2 rounded-xl bg-ink px-3.5 text-sm font-semibold text-white transition hover:bg-ink-2 sm:flex">
+          <PlayCircle size={16} className="text-gold" /> Guided demo
+        </button>
+      )}
       <button onClick={actions.reset} className="hidden items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-muted hover:bg-[#f4f0ec] sm:flex" title="Reset demo data">
         <RotateCcw size={14} /> Reset demo
       </button>
@@ -119,7 +128,7 @@ function Toast() {
   const Icon = { ok: CheckCircle2, warn: AlertTriangle, bad: XCircle }[toast.tone] || CheckCircle2;
   const color = { ok: "text-ok", warn: "text-warn", bad: "text-bad" }[toast.tone];
   return (
-    <div key={toast.id} className="fixed bottom-6 right-6 z-50 flex items-center gap-3 rounded-xl bg-ink px-4 py-3 text-sm font-medium text-white shadow-2xl fade-in">
+    <div key={toast.id} className="slideup fixed bottom-6 left-4 z-[60] flex lg:left-72 items-center gap-3 rounded-xl bg-ink px-4 py-3 text-sm font-medium text-white shadow-2xl">
       <Icon size={18} className={color} /> {toast.msg}
     </div>
   );
@@ -127,13 +136,14 @@ function Toast() {
 
 function Shell() {
   const [menu, setMenu] = useState(false);
+  const [search, setSearch] = useState(false);
   const loc = useLocation();
   return (
     <div className="min-h-full">
       <Sidebar open={menu} onClose={() => setMenu(false)} />
       <div className="lg:pl-64">
-        <Topbar onMenu={() => setMenu(true)} />
-        <main key={loc.pathname} className="mx-auto max-w-[1400px] px-4 py-6 lg:px-8 fade-in">
+        <Topbar onMenu={() => setMenu(true)} onSearch={() => setSearch(true)} />
+        <main key={loc.pathname} className="mx-auto max-w-[1400px] px-4 py-6 pb-40 lg:px-8 rise">
           <Routes>
             <Route path="/" element={<Dashboard />} />
             <Route path="/opportunities" element={<Opportunities />} />
@@ -147,6 +157,10 @@ function Shell() {
         </main>
       </div>
       <Toast />
+      <CommandPalette open={search} setOpen={setSearch} />
+      <TourPanel />
+      <OutcomeModal />
+      <Welcome />
     </div>
   );
 }

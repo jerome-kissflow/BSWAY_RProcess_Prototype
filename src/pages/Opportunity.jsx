@@ -49,7 +49,7 @@ function Overview({ o }) {
   return (
     <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
       <div className="space-y-4 xl:col-span-2">
-        <Card title="Gate summary" sub="What a reviewer needs at a glance" action={<Button size="sm" variant="ghost" onClick={() => window.print()}><Printer size={14} /> Print summary</Button>}>
+        <Card delay={4} title="Gate summary" sub="What a reviewer needs at a glance" action={<Button size="sm" variant="ghost" onClick={() => window.print()}><Printer size={14} /> Print summary</Button>}>
           <div className="grid gap-3 sm:grid-cols-3">
             <div className="rounded-xl bg-[#faf7f4] p-4">
               <div className="text-xs font-semibold uppercase tracking-wide text-muted">R0 outcome</div>
@@ -85,7 +85,7 @@ function Overview({ o }) {
             <div className="flex flex-wrap gap-1.5">{CLARIFICATIONS.filter((c) => c.rule === "mandatory").map((c) => <Badge key={c.id} tone="brand">{c.group}</Badge>)}</div>
           </div>
         </Card>
-        <Card title="Who's doing what" sub="R1 workstream owners">
+        <Card delay={5} title="Who's doing what" sub="R1 workstream owners">
           <div className="grid gap-2 sm:grid-cols-2">
             {WORKSTREAMS.map((w) => (
               <div key={w.id} className="flex items-center gap-3 rounded-lg border border-line p-2.5">
@@ -98,14 +98,14 @@ function Overview({ o }) {
         </Card>
       </div>
       <div className="space-y-4">
-        <Card title="People">
+        <Card delay={6} title="People">
           <div className="space-y-3 text-sm">
             {[["Opportunity owner", o.owner], ["Estimator", o.estimator], [`Area Director (${ad?.level || "AD"})`, ad?.approver], ["Delegate", ad?.delegate]].map(([k, v]) => (
               <div key={k} className="flex items-center gap-3"><Avatar name={v || "—"} size={30} /><div><div className="font-semibold text-ink">{v}</div><div className="text-xs text-muted">{k}</div></div></div>
             ))}
           </div>
         </Card>
-        <Card title="Audit trail" sub="Every action, who and when" action={<History size={16} className="text-muted" />}>
+        <Card delay={7} title="Audit trail" sub="Every action, who and when" action={<History size={16} className="text-muted" />}>
           <ol className="relative space-y-4 border-l border-line pl-4">
             {[...o.audit].reverse().map((a, i) => (
               <li key={i} className="text-sm">

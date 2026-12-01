@@ -1,0 +1,200 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { Search, CornerDownLeft, BriefcaseBusiness, LayoutDashboard, ShieldCheck, Workflow, ListChecks, Users, CheckCircle2, Ban, ShieldAlert, Gavel, X, ArrowRight, ArrowLeft, PlayCircle, Sparkles, Calculator, DraftingCompass, Truck, CreditCard, Scale } from "lucide-react";
+import { useStore, stageOf } from "../store";
+import { fmtMoney, ROLES } from "../data";
+import { Badge, Button, cx } from "./ui";
+
+// ---------------------------------------------------------------- Ctrl/⌘ + K search
+const PAGES = [
+  { label: "Dashboard", to: "/", icon: LayoutDashboard },
+  { label: "Opportunities", to: "/opportunities", icon: BriefcaseBusiness },
+  { label: "Approvals", to: "/approvals", icon: ShieldCheck },
+  { label: "R1 Tasks", to: "/tasks", icon: ListChecks },
+  { label: "Process Map", to: "/process", icon: Workflow },
+  { label: "Approver Matrix", to: "/approvers", icon: Users },
+];
+
+export function CommandPalette({ open, setOpen }) {
+  const { opps } = useStore();
+  const nav = useNavigate();
+  const [q, setQ] = useState("");
+  const [i, setI] = useState(0);
+  const input = useRef();
+  useEffect(() => {
+    const onKey = (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setOpen((v) => !v); }
+      if (e.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [setOpen]);
+  useEffect(() => { if (open) { setQ(""); setI(0); setTimeout(() => input.current?.focus(), 30); } }, [open]);
+  const results = useMemo(() => {
+    const t = q.toLowerCase();
+    const o = opps.filter((x) => !t || `${x.name} ${x.customer} ${x.id} ${x.oppNo} ${x.region}`.toLowerCase().includes(t)).slice(0, 7)
+      .map((x) => ({ kind: "opp", label: x.name, sub: `${x.customer} · ${fmtMoney(x.value)} · ${x.id}`, to: `/opportunity/${x.id}`, badge: stageOf(x) }));
+    const p = PAGES.filter((x) => !t || x.label.toLowerCase().includes(t)).map((x) => ({ kind: "page", label: x.label, sub: "Go to page", to: x.to, icon: x.icon }));
+    return [...o, ...p];
+  }, [q, opps]);
+  if (!open) return null;
+  const go = (r) => { setOpen(false); nav(r.to); };
+  return (
+    <div className="backdrop-in fixed inset-0 z-50 flex items-start justify-center p-4 pt-[12vh]" onClick={() => setOpen(false)}>
+      <div className="pop w-full max-w-xl overflow-hidden rounded-2xl border border-line bg-white shadow-2xl" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center gap-3 border-b border-line px-4">
+          <Search size={18} className="text-muted" />
+          <input ref={input} value={q} onChange={(e) => { setQ(e.target.value); setI(0); }} placeholder="Search opportunities, customers, pages…"
+            onKeyDown={(e) => {
+              if (e.key === "ArrowDown") { e.preventDefault(); setI((v) => Math.min(results.length - 1, v + 1)); }
+              if (e.key === "ArrowUp") { e.preventDefault(); setI((v) => Math.max(0, v - 1)); }
+              if (e.key === "Enter" && results[i]) go(results[i]);
+            }}
+            className="h-14 flex-1 bg-transparent text-[15px] outline-none" />
+          <kbd className="rounded border border-line px-1.5 py-0.5 text-[10px] font-semibold text-muted">ESC</kbd>
+        </div>
+        <div className="max-h-[50vh] overflow-y-auto p-2 scrollbar-thin">
+          {results.length === 0 && <div className="py-10 text-center text-sm text-muted">No matches for “{q}”.</div>}
+          {results.map((r, k) => {
+            const Icon = r.icon || BriefcaseBusiness;
+            return (
+              <button key={r.kind + r.to} onMouseEnter={() => setI(k)} onClick={() => go(r)}
+                className={cx("flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition", k === i ? "bg-gold-soft" : "hover:bg-[#faf7f4]")}>
+                <span className={cx("grid h-8 w-8 shrink-0 place-items-center rounded-lg", r.kind === "opp" ? "bg-brand-soft text-brand" : "bg-[#f1eeea] text-muted")}><Icon size={16} /></span>
+                <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold text-ink">{r.label}</span><span className="block truncate text-xs text-muted">{r.sub}</span></span>
+                {r.badge && <Badge tone={r.badge.tone}>{r.badge.label.split(" · ")[0]}</Badge>}
+                {k === i && <CornerDownLeft size={14} className="text-muted" />}
+              </button>
+            );
+          })}
+        </div>
+        <div className="flex gap-4 border-t border-line bg-[#faf7f4] px-4 py-2 text-[11px] text-muted"><span>↑↓ navigate</span><span>↵ open</span><span>⌘/Ctrl K toggle</span></div>
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- Outcome screen after a decision
+const OUT = {
+  go: { icon: CheckCircle2, ring: "bg-ok", soft: "bg-ok-soft", text: "text-ok" },
+  ad: { icon: ShieldAlert, ring: "bg-gold", soft: "bg-gold-soft", text: "text-[#9a6510]" },
+  nogo: { icon: Ban, ring: "bg-bad", soft: "bg-bad-soft", text: "text-bad" },
+  gate: { icon: Gavel, ring: "bg-brand", soft: "bg-brand-soft", text: "text-brand" },
+};
+const WS = [[Calculator, "Estimating"], [DraftingCompass, "Engineering"], [Truck, "Fleet"], [CreditCard, "Credit"], [Scale, "Legal"], [ShieldCheck, "Bonding"]];
+
+export function OutcomeModal() {
+  const { outcome, actions } = useStore();
+  if (!outcome) return null;
+  const t = OUT[outcome.kind];
+  const Icon = t.icon;
+  return (
+    <div className="backdrop-in fixed inset-0 z-50 grid place-items-center p-4" onClick={actions.clearOutcome}>
+      <div className="pop w-full max-w-md rounded-2xl bg-white p-7 text-center shadow-2xl" onClick={(e) => e.stopPropagation()}>
+        <div className={cx("mx-auto grid h-20 w-20 place-items-center rounded-full", t.soft)}>
+          <div className={cx("pop grid h-14 w-14 place-items-center rounded-full text-white", t.ring)} style={{ animationDelay: "120ms" }}><Icon size={28} /></div>
+        </div>
+        <div className="mt-4 text-xs font-semibold uppercase tracking-wide text-muted">{outcome.opp}</div>
+        <h2 className={cx("mt-1 text-xl font-bold", t.text)}>{outcome.title}</h2>
+        <p className="mt-2 text-sm text-muted">{outcome.sub}</p>
+        {outcome.kind === "go" && (
+          <div className="mt-5 grid grid-cols-3 gap-2">
+            {WS.map(([I, l], k) => (
+              <div key={l} className="pop flex flex-col items-center gap-1 rounded-xl border border-line py-2.5" style={{ animationDelay: `${250 + k * 90}ms` }}>
+                <I size={17} className="text-brand" /><span className="text-[11px] font-semibold text-ink">{l}</span>
+              </div>
+            ))}
+          </div>
+        )}
+        <Button className="mt-6 w-full" onClick={actions.clearOutcome}>Continue</Button>
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- Guided demo tour
+export const TOUR = [
+  { role: "exec", to: "/", title: "Leadership overview", text: "Portfolio view: pipeline by stage, R0 Go/No-Go trend with Area Director overrides, why opportunities stop, and upcoming bid deadlines." },
+  { role: "sales", to: "/", title: "The Sales Rep's home", text: "Opportunity Owners see their own pipeline and any R0 Opportunity Evaluations waiting to be completed." },
+  { role: "sales", to: "/opportunity/RP-1043/r0", title: "Complete R0 in about 2 minutes", text: "16 Yes/No questions, blank by default. Try answering “Are there significant execution risks?” with Yes: a comment becomes mandatory and the preview shows it will go to the Area Director. Then submit." },
+  { role: "ad", to: "/approvals", title: "Area Director decides", text: "Flagged answers arrive here. Open one, approve or reject each line with a rationale. Any rejection closes it as No-Go; all approved launches R1." },
+  { role: "commops", to: "/", title: "CommOps control room", text: "Every R1 opportunity and the status of its six parallel workstreams, plus what needs attention now." },
+  { role: "commops", to: "/opportunity/RP-1040/r1", title: "R1 workstreams in parallel", text: "Estimating, Engineering, Fleet, Credit, Legal and Bonding start together. Complete them to unlock the R1 Gate; DOA approvers are derived automatically." },
+  { role: "commops", to: "/opportunity/RP-1040/sov", title: "Schedule of Values (concept)", text: "Real headcount and fleet curves instead of averages, with a rental / ERR / fleet tie-out. Being designed with BrandSafway." },
+  { role: "commops", to: "/opportunity/RP-1040/financials", title: "Financials & cash flow", text: "Revenue and GP by category including Subcontract, KPIs against branch AOP, and the as-bid cash curve with retention release." },
+  { role: "commops", to: "/opportunity/RP-1046", title: "Salesforce data check", text: "Bad opportunity data is blocked before R0 starts – here the project start date is already in the past." },
+  { role: "commops", to: "/opportunity/RP-1042/flow", title: "Where is it, and who's next?", text: "Every record has a live workflow view showing the current step and who acts next." },
+];
+
+export function TourPanel() {
+  const { tour, actions } = useStore();
+  const nav = useNavigate();
+  useEffect(() => {
+    if (tour === null) return;
+    const s = TOUR[tour];
+    actions.setRole(s.role);
+    nav(s.to);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }, [tour]);
+  if (tour === null) return null;
+  const s = TOUR[tour];
+  const role = ROLES.find((r) => r.id === s.role);
+  return (
+    <div className="slideup fixed bottom-4 left-4 right-4 z-40 sm:left-auto sm:right-6 sm:w-[380px]">
+      <div className="overflow-hidden rounded-2xl bg-ink text-white shadow-2xl">
+        <div className="h-1 bg-white/10"><div className="h-full bg-gold transition-all duration-500" style={{ width: `${((tour + 1) / TOUR.length) * 100}%` }} /></div>
+        <div className="p-5">
+          <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wide text-gold">
+            <Sparkles size={13} /> Guided demo · {tour + 1} / {TOUR.length}
+            <span className="flex-1" />
+            <button onClick={() => actions.setTour(null)} className="text-white/60 hover:text-white" aria-label="Close tour"><X size={16} /></button>
+          </div>
+          <div key={tour} className="rise">
+            <h3 className="mt-2 text-lg font-bold">{s.title}</h3>
+            <p className="mt-1.5 text-sm leading-relaxed text-white/75">{s.text}</p>
+            <div className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-[11px] text-white/80">Viewing as <b className="text-white">{role.label}</b> · {role.person}</div>
+          </div>
+          <div className="mt-4 flex gap-2">
+            <button disabled={tour === 0} onClick={() => actions.setTour(tour - 1)} className="press flex h-9 items-center gap-1 rounded-lg px-3 text-sm font-semibold text-white/80 hover:bg-white/10 disabled:opacity-30"><ArrowLeft size={15} /> Back</button>
+            <span className="flex-1" />
+            {tour < TOUR.length - 1
+              ? <button onClick={() => actions.setTour(tour + 1)} className="press flex h-9 items-center gap-1.5 rounded-lg bg-gold px-4 text-sm font-bold text-ink hover:brightness-95">Next <ArrowRight size={15} /></button>
+              : <button onClick={() => actions.setTour(null)} className="press flex h-9 items-center gap-1.5 rounded-lg bg-gold px-4 text-sm font-bold text-ink">Finish <CheckCircle2 size={15} /></button>}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function Welcome() {
+  const { actions } = useStore();
+  const [show, setShow] = useState(() => { try { return !localStorage.getItem("bsw-rprocess-welcomed"); } catch { return true; } });
+  if (!show) return null;
+  const close = (startTour) => {
+    try { localStorage.setItem("bsw-rprocess-welcomed", "1"); } catch {}
+    setShow(false);
+    if (startTour) actions.setTour(0);
+  };
+  return (
+    <div className="backdrop-in fixed inset-0 z-50 grid place-items-center p-4">
+      <div className="pop w-full max-w-lg overflow-hidden rounded-2xl bg-white shadow-2xl">
+        <div className="relative bg-ink px-7 pb-7 pt-8 text-white">
+          <div className="shimmer-gold absolute inset-x-0 top-0 h-1" />
+          <div className="text-xs font-semibold uppercase tracking-[0.16em] text-gold">BrandSafway · R-Process</div>
+          <h2 className="mt-2 text-2xl font-bold leading-tight">From Salesforce opportunity to customer kickoff – governed, in one place.</h2>
+          <p className="mt-2 text-sm text-white/70">A clickable prototype of the design agreed in calls 1–3. Demo data only.</p>
+        </div>
+        <div className="grid gap-3 p-7 sm:grid-cols-3">
+          {[["R0 in 2 min", "16 Yes/No questions with real off-ramps"], ["Accountable", "Area Director signs every override"], ["Parallel R1", "Six teams start the moment it's a Go"]].map(([a, b], k) => (
+            <div key={a} className="rise rounded-xl bg-[#faf7f4] p-3" style={{ animationDelay: `${200 + k * 90}ms` }}><div className="text-sm font-bold text-brand">{a}</div><div className="mt-0.5 text-xs text-muted">{b}</div></div>
+          ))}
+        </div>
+        <div className="flex flex-col gap-2 px-7 pb-7 sm:flex-row">
+          <Button className="flex-1" onClick={() => close(true)}><PlayCircle size={17} /> Start the guided demo</Button>
+          <Button variant="ghost" className="flex-1" onClick={() => close(false)}>Explore on my own</Button>
+        </div>
+      </div>
+    </div>
+  );
+}

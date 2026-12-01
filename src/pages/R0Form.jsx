@@ -13,7 +13,7 @@ function YesNo({ value, onChange, flag, disabled }) {
         const bad = sel && v === flag;
         return (
           <button key={v} type="button" role="radio" aria-checked={sel} disabled={disabled} onClick={() => onChange(v)}
-            className={cx("h-9 w-16 rounded-lg border text-sm font-semibold transition",
+            className={cx("press h-9 w-16 rounded-lg border text-sm font-semibold transition-all duration-200",
               !sel && "border-line bg-white text-muted hover:border-ink/30 hover:text-ink",
               sel && !bad && "border-ok bg-ok text-white",
               bad && "border-gold bg-gold text-ink",
@@ -26,6 +26,18 @@ function YesNo({ value, onChange, flag, disabled }) {
   );
 }
 
+// After a clean answer, glide to the next unanswered question
+function advance(fromId) {
+  setTimeout(() => {
+    const order = ALL_QUESTIONS.map((x) => x.id);
+    const start = order.indexOf(fromId) + 1;
+    for (const id of order.slice(start)) {
+      const el = document.getElementById(`q-${id}`);
+      if (el && !el.dataset.answered) { el.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
+    }
+  }, 180);
+}
+
 function Question({ o, q, n, editable, rule }) {
   const { actions } = useStore();
   const a = o.r0.answers[q.id] || {};
@@ -33,7 +45,7 @@ function Question({ o, q, n, editable, rule }) {
   const [showComment, setShowComment] = useState(!!a.c);
   const needComment = flagged && !a.c?.trim();
   return (
-    <div className={cx("rounded-xl border p-4 transition", flagged ? "border-gold/60 bg-[#fffaf0]" : "border-line bg-white")}>
+    <div data-answered={a.v ? "1" : undefined} id={`q-${q.id}`} className={cx("scroll-mt-24 rounded-xl border p-4 transition-all duration-300", flagged ? "border-gold/60 bg-[#fffaf0] shadow-[0_0_0_3px_rgba(234,162,46,0.12)]" : a.v ? "border-ok/25 bg-white" : "border-line bg-white")}>
       <div className="flex flex-wrap items-start gap-4">
         <span className="mt-1.5 text-xs font-bold text-muted">{n}</span>
         <div className="min-w-[220px] flex-1">
@@ -46,7 +58,7 @@ function Question({ o, q, n, editable, rule }) {
             </div>
           )}
         </div>
-        <YesNo value={a.v} flag={q.flag} disabled={!editable} onChange={(v) => { actions.answer(o.id, q.id, { v }); if (v === q.flag) setShowComment(true); }} />
+        <YesNo value={a.v} flag={q.flag} disabled={!editable} onChange={(v) => { actions.answer(o.id, q.id, { v }); if (v === q.flag) setShowComment(true); else advance(q.id); }} />
       </div>
       {(showComment || flagged) ? (
         <div className="mt-3 pl-6">
@@ -89,15 +101,17 @@ export default function R0Form({ o }) {
             {o.r0.submitted ? `Submitted ${o.r0.submitted} – R0 is locked once decided.` : issues.length ? "Locked until the Salesforce data check passes." : "Read-only for this role. Switch to Sales Rep or CommOps to complete R0."}
           </div>
         )}
-        {R0_SECTIONS.map((s) => (
-          <Card key={s.id} title={<span className="flex items-center gap-2">{s.title} <span className="text-xs font-medium text-muted">{s.sub}</span></span>}
+        {R0_SECTIONS.map((s, si) => (
+          <Card key={s.id} delay={si} title={<span className="flex items-center gap-2">{s.title} <span className="text-xs font-medium text-muted">{s.sub}</span></span>}
             sub={s.rule_text}
-            action={s.context && (
-              <div className="flex flex-wrap justify-end gap-1">
+            action={
+              <div className="flex flex-wrap items-center justify-end gap-1">
+                {(() => { const d = s.questions.filter((q) => answers[q.id]?.v).length; const all = d === s.questions.length;
+                  return <Badge tone={all ? "ok" : "muted"} className="transition-all">{all ? <CheckCircle2 size={11} /> : null}{d}/{s.questions.length}</Badge>; })()}
                 {s.context === "winProb" && <Badge tone="info">Salesforce win probability: {o.winProb}</Badge>}
                 {s.context === "serviceLines" && o.serviceLines.map((l) => <Badge key={l} tone="info">{l}</Badge>)}
               </div>
-            )}>
+            }>
             <div className="space-y-2.5">
               {s.questions.map((q) => <Question key={q.id} o={o} q={q} n={++n} editable={editable} rule={s.rule} />)}
             </div>
@@ -111,7 +125,7 @@ export default function R0Form({ o }) {
             <span className="text-sm text-muted">Answered</span>
             <span className="text-2xl font-bold text-ink">{answered}<span className="text-base text-muted"> / 16</span></span>
           </div>
-          <div className="h-2 overflow-hidden rounded-full bg-[#f1eeea]"><div className="h-full rounded-full bg-gold transition-all" style={{ width: `${(answered / 16) * 100}%` }} /></div>
+          <div className="h-2 overflow-hidden rounded-full bg-[#f1eeea]"><div className={cx("h-full rounded-full transition-all duration-500", answered === 16 ? "bg-ok" : "bg-gold")} style={{ width: `${(answered / 16) * 100}%` }} /></div>
           <div className="mt-4 space-y-2 text-sm">
             <div className="flex justify-between"><span className="text-muted">Flagged answers</span><b className="text-ink">{flagged.length}</b></div>
             <div className="flex justify-between"><span className="text-muted">Comments missing</span><b className={missingComment.length ? "text-bad" : "text-ink"}>{missingComment.length}</b></div>
