@@ -1,12 +1,12 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Search } from "lucide-react";
+import { Search, Plus } from "lucide-react";
 import { useStore, stageOf, dataCheck } from "../store";
 import { STAGES, fmtMoney, fmtDate, daysFrom } from "../data";
-import { Badge, PageHeader, Avatar, cx } from "../components/ui";
+import { Badge, PageHeader, Avatar, Button, cx } from "../components/ui";
 
 export default function Opportunities() {
-  const { opps } = useStore();
+  const { opps, roleId } = useStore();
   const nav = useNavigate();
   const [q, setQ] = useState("");
   const [stage, setStage] = useState("all");
@@ -22,7 +22,9 @@ export default function Opportunities() {
 
   return (
     <>
-      <PageHeader title="Opportunities" sub="Every R-Process record, created automatically from qualifying Salesforce opportunities" />
+      <PageHeader title="Opportunities" sub="Created automatically from qualifying Salesforce opportunities, or raised manually for contract updates">
+        {["sales", "commops"].includes(roleId) && <Button onClick={() => nav("/new")}><Plus size={15} /> New R-Process</Button>}
+      </PageHeader>
       <div className="card mb-4 flex flex-wrap items-center gap-3 p-3">
         <div className="relative min-w-[220px] flex-1">
           <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
@@ -60,7 +62,7 @@ export default function Opportunities() {
                 <tr key={o.id} onClick={() => nav(`/opportunity/${o.id}`)} className="cursor-pointer border-t border-line hover:bg-[#fffaf2]">
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-2 font-semibold text-ink">{o.name}{dataCheck(o).length > 0 && <Badge tone="bad">Data check</Badge>}</div>
-                    <div className="text-xs text-muted">{o.id} · SF #{o.oppNo}</div>
+                    <div className="flex items-center gap-1.5 text-xs text-muted">{o.id} · {o.source === "Manual" ? <Badge tone="info">Manual · {o.entryType}</Badge> : <>SF #{o.oppNo}</>}</div>
                   </td>
                   <td className="px-4 py-3 text-ink">{o.customer}</td>
                   <td className="px-4 py-3 text-muted">{o.region}</td>

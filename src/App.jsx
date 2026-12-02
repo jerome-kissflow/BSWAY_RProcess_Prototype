@@ -1,6 +1,6 @@
 import { HashRouter, NavLink, Route, Routes, useLocation } from "react-router-dom";
 import { useState } from "react";
-import { LayoutDashboard, BriefcaseBusiness, ShieldCheck, ListChecks, Workflow, Users, RotateCcw, Menu, X, ChevronDown, CheckCircle2, AlertTriangle, XCircle, Search, PlayCircle } from "lucide-react";
+import { LayoutDashboard, BriefcaseBusiness, ShieldCheck, ListChecks, Workflow, Users, RotateCcw, Menu, X, ChevronDown, CheckCircle2, AlertTriangle, XCircle, Search, PlayCircle, Settings2 } from "lucide-react";
 import { CommandPalette, OutcomeModal, TourPanel, Welcome } from "./components/Extras";
 import { StoreProvider, useStore } from "./store";
 import { ROLES } from "./data";
@@ -11,7 +11,8 @@ import Opportunity from "./pages/Opportunity";
 import Approvals from "./pages/Approvals";
 import MyTasks from "./pages/MyTasks";
 import ProcessMap from "./pages/ProcessMap";
-import ApproverMatrix from "./pages/ApproverMatrix";
+import Config from "./pages/Config";
+import NewBid from "./pages/NewBid";
 
 const NAV = {
   exec: ["dash", "opps", "approvals", "process"],
@@ -26,7 +27,7 @@ const ITEMS = {
   approvals: { to: "/approvals", label: "Approvals", icon: ShieldCheck, badge: "ad" },
   tasks: { to: "/tasks", label: "R1 Tasks", icon: ListChecks, badge: "tasks" },
   process: { to: "/process", label: "Process Map", icon: Workflow },
-  matrix: { to: "/approvers", label: "Approver Matrix", icon: Users },
+  matrix: { to: "/config", label: "Configuration", icon: Settings2 },
 };
 
 function Sidebar({ open, onClose }) {
@@ -63,7 +64,7 @@ function Sidebar({ open, onClose }) {
           })}
         </nav>
         <div className="m-3 rounded-xl bg-white/5 p-3 text-[11px] leading-relaxed text-[#b9b0a6]">
-          Prototype with demo data. Decisions from design calls 1–3 are built in.
+          Prototype with demo data. Decisions from design calls 1–3 and the 1 December workshop are built in.
         </div>
         <div className="flex items-center gap-2 border-t border-white/10 px-5 py-4">
           <span className="text-[11px] text-[#9c938a]">Powered by</span>
@@ -152,7 +153,9 @@ function Shell() {
             <Route path="/approvals" element={<Approvals />} />
             <Route path="/tasks" element={<MyTasks />} />
             <Route path="/process" element={<ProcessMap />} />
-            <Route path="/approvers" element={<ApproverMatrix />} />
+            <Route path="/config" element={<Config />} />
+            <Route path="/approvers" element={<Config />} />
+            <Route path="/new" element={<NewBid />} />
           </Routes>
         </main>
       </div>

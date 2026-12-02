@@ -12,7 +12,8 @@ const PAGES = [
   { label: "Approvals", to: "/approvals", icon: ShieldCheck },
   { label: "R1 Tasks", to: "/tasks", icon: ListChecks },
   { label: "Process Map", to: "/process", icon: Workflow },
-  { label: "Approver Matrix", to: "/approvers", icon: Users },
+  { label: "Configuration – rulebook, DOA, approvers", to: "/config", icon: Users },
+  { label: "New R-Process (manual)", to: "/new", icon: BriefcaseBusiness },
 ];
 
 export function CommandPalette({ open, setOpen }) {
@@ -81,7 +82,7 @@ const OUT = {
   nogo: { icon: Ban, ring: "bg-bad", soft: "bg-bad-soft", text: "text-bad" },
   gate: { icon: Gavel, ring: "bg-brand", soft: "bg-brand-soft", text: "text-brand" },
 };
-const WS = [[Calculator, "Estimating"], [DraftingCompass, "Engineering"], [Truck, "Fleet"], [CreditCard, "Credit"], [Scale, "Legal"], [ShieldCheck, "Bonding"]];
+const WS = [[Calculator, "Estimating", "estimating"], [DraftingCompass, "Engineering", "engineering"], [Truck, "Fleet", "fleet"], [CreditCard, "Credit", "credit"], [Scale, "Legal", "legal"]];
 
 export function OutcomeModal() {
   const { outcome, actions } = useStore();
@@ -97,16 +98,16 @@ export function OutcomeModal() {
         <div className="mt-4 text-xs font-semibold uppercase tracking-wide text-muted">{outcome.opp}</div>
         <h2 className={cx("mt-1 text-xl font-bold", t.text)}>{outcome.title}</h2>
         <p className="mt-2 text-sm text-muted">{outcome.sub}</p>
-        {outcome.kind === "go" && (
-          <div className="mt-5 grid grid-cols-3 gap-2">
-            {WS.map(([I, l], k) => (
-              <div key={l} className="pop flex flex-col items-center gap-1 rounded-xl border border-line py-2.5" style={{ animationDelay: `${250 + k * 90}ms` }}>
+        {outcome.kind === "go" && outcome.streams && (
+          <div className="mt-5 flex flex-wrap justify-center gap-2">
+            {WS.filter((w) => outcome.streams.includes(w[2])).map(([I, l], k) => (
+              <div key={l} className="pop flex w-[92px] flex-col items-center gap-1 rounded-xl border border-line py-2.5" style={{ animationDelay: `${250 + k * 90}ms` }}>
                 <I size={17} className="text-brand" /><span className="text-[11px] font-semibold text-ink">{l}</span>
               </div>
             ))}
           </div>
         )}
-        <Button className="mt-6 w-full" onClick={actions.clearOutcome}>Continue</Button>
+        <Button className="mt-6 w-full" onClick={() => { const to = outcome.next; actions.clearOutcome(); if (to) window.location.hash = "#" + to; }}>{outcome.next ? "Confirm R1 teams" : "Continue"}</Button>
       </div>
     </div>
   );
@@ -118,9 +119,12 @@ export const TOUR = [
   { role: "sales", to: "/", title: "The Sales Rep's home", text: "Opportunity Owners see their own pipeline and any R0 Opportunity Evaluations waiting to be completed." },
   { role: "sales", to: "/opportunity/RP-1043/r0", title: "Complete R0 in about 2 minutes", text: "16 Yes/No questions, blank by default. Try answering “Are there significant execution risks?” with Yes: a comment becomes mandatory and the preview shows it will go to the Area Director. Then submit." },
   { role: "ad", to: "/approvals", title: "Area Director decides", text: "Flagged answers arrive here. Open one, approve or reject each line with a rationale. Any rejection closes it as No-Go; all approved launches R1." },
-  { role: "commops", to: "/", title: "CommOps control room", text: "Every R1 opportunity and the status of its six parallel workstreams, plus what needs attention now." },
-  { role: "commops", to: "/opportunity/RP-1040/r1", title: "R1 workstreams in parallel", text: "Estimating, Engineering, Fleet, Credit, Legal and Bonding start together. Complete them to unlock the R1 Gate; DOA approvers are derived automatically." },
-  { role: "commops", to: "/opportunity/RP-1040/sov", title: "Schedule of Values (concept)", text: "Real headcount and fleet curves instead of averages, with a rental / ERR / fleet tie-out. Being designed with BrandSafway." },
+  { role: "commops", to: "/", title: "CommOps control room", text: "Every R1 opportunity and the status of its parallel streams, plus what needs attention now." },
+  { role: "commops", to: "/config", title: "Rulebook & DOA – configuration, not code", text: "CommOps maintains the rules that decide which teams join a bid, the DOA matrix (value tiers plus escalating criteria) and the R0 approvers. A new rule is a new row." },
+  { role: "sales", to: "/opportunity/RP-1053/r1", title: "Confirm the R1 teams", text: "On Go, the rulebook pre-selects the teams and shows which rule triggered each. Estimating and Credit are always on. Add a team with a reason or remove one with a justification, then launch them all in parallel." },
+  { role: "team", to: "/opportunity/RP-1040/r1", title: "Each team's task", text: "Open a stream to see its own task form: Estimating validates the bid value, Credit records the Credit App decision, Legal works through the clause & terms checklist (bonding included), Fleet picks committed / transfer / re-rent / buy." },
+  { role: "commops", to: "/opportunity/RP-1040/risks", title: "Risk register & responsibilities", text: "Risks by category with likelihood × consequence and an owner team, plus the division of responsibility between BrandSafway and the client." },
+  { role: "commops", to: "/opportunity/RP-1040/sov", title: "Schedule of Values", text: "Built in the app: hours by month by labor class, priced from rate profiles (ST / OT / DT, per diem, travel), with fleet curves and the FP&A roll-up to services, rental and product sales." },
   { role: "commops", to: "/opportunity/RP-1040/financials", title: "Financials & cash flow", text: "Revenue and GP by category including Subcontract, KPIs against branch AOP, and the as-bid cash curve with retention release." },
   { role: "commops", to: "/opportunity/RP-1046", title: "Salesforce data check", text: "Bad opportunity data is blocked before R0 starts – here the project start date is already in the past." },
   { role: "commops", to: "/opportunity/RP-1042/flow", title: "Where is it, and who's next?", text: "Every record has a live workflow view showing the current step and who acts next." },
@@ -186,7 +190,7 @@ export function Welcome() {
           <p className="mt-2 text-sm text-white/70">A clickable prototype of the design agreed in calls 1–3. Demo data only.</p>
         </div>
         <div className="grid gap-3 p-7 sm:grid-cols-3">
-          {[["R0 in 2 min", "16 Yes/No questions with real off-ramps"], ["Accountable", "Area Director signs every override"], ["Parallel R1", "Six teams start the moment it's a Go"]].map(([a, b], k) => (
+          {[["R0 in 2 min", "16 Yes/No questions with real off-ramps"], ["Accountable", "Area Director signs every override"], ["Parallel R1", "The rulebook picks the teams; all start together"]].map(([a, b], k) => (
             <div key={a} className="rise rounded-xl bg-[#faf7f4] p-3" style={{ animationDelay: `${200 + k * 90}ms` }}><div className="text-sm font-bold text-brand">{a}</div><div className="mt-0.5 text-xs text-muted">{b}</div></div>
           ))}
         </div>

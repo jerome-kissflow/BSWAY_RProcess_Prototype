@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useState, useCallback } from "react";
-import { buildOpportunities, ROLES, ALL_QUESTIONS, APPROVER_MATRIX, STAGES, TODAY, daysFrom } from "./data";
+import { buildOpportunities, ROLES, ALL_QUESTIONS, APPROVER_MATRIX, STAGES, TODAY, daysFrom, rulesFor, WORKSTREAMS, makeFinancials } from "./data";
 
-const KEY = "bsw-rprocess-demo-v3";
+const KEY = "bsw-rprocess-demo-v4";
 const Ctx = createContext(null);
 const today = () => TODAY.toISOString().slice(0, 10);
 
@@ -13,8 +13,11 @@ function load() {
   return null;
 }
 
-const launchR1 = (o) => {
-  Object.entries(o.r1.workstreams).forEach(([k, w]) => { if (w.status === "Not started") w.status = "In progress"; });
+// R0 Go: R1 opens on team selection (rulebook pre-selects; the bid owner confirms)
+const openR1 = (o) => {
+  o.stage = "R1";
+  o.r1.teamsConfirmed = false;
+  Object.values(o.r1.workstreams).forEach((w) => { w.status = "Not started"; });
 };
 
 export function StoreProvider({ children }) {
@@ -66,11 +69,10 @@ export function StoreProvider({ children }) {
         setOutcome({ kind: "ad", title: `Sent to ${ad?.approver || "the Area Director"}`, sub: `${flagged.length} flagged answer(s) need ${ad?.level || "Area Director"} approval. Delegate: ${ad?.delegate || "—"}.`, opp: o.name });
       } else {
         o.r0.outcome = "Go";
-        o.stage = "R1";
-        launchR1(o);
-        o.audit.push({ at: today(), who: role.person, what: "R0 submitted – all clear → Go. R1 workstreams launched" });
-        notify("Go – R1 workstreams launched in parallel");
-        setOutcome({ kind: "go", title: "Go – R1 launched", sub: "All six workstreams start now, in parallel.", opp: o.name });
+        openR1(o);
+        o.audit.push({ at: today(), who: role.person, what: "R0 submitted – all clear → Go. R1 team selection opened" });
+        notify("Go – confirm the R1 teams");
+        setOutcome({ kind: "go", title: "Go – on to R1", sub: "The rulebook has pre-selected the R1 teams. Confirm them to launch all streams in parallel.", opp: o.name, next: `/opportunity/${o.id}/r1` });
       }
       return o;
     }),
@@ -85,12 +87,11 @@ export function StoreProvider({ children }) {
         notify("Rejected – opportunity closed as No-Go", "bad");
         setOutcome({ kind: "nogo", title: "Rejected – No-Go", sub: "The opportunity is closed. Your rationale is on record.", opp: o.name });
       } else {
-        o.stage = "R1";
         o.r0.outcome = "Go";
-        launchR1(o);
-        o.audit.push({ at: today(), who: role.person, what: "Area Director approved all flagged answers → Go. R1 launched" });
-        notify("Approved – R1 launched");
-        setOutcome({ kind: "go", title: "Approved – R1 launched", sub: "Your decision and rationale are on record. All six workstreams start now.", opp: o.name });
+        openR1(o);
+        o.audit.push({ at: today(), who: role.person, what: "Area Director approved → Go. R1 team selection opened" });
+        notify("Approved – on to R1");
+        setOutcome({ kind: "go", title: "Approved – on to R1", sub: "Your decision and comments are on record. The bid owner now confirms the R1 teams.", opp: o.name });
       }
       return o;
     }),
@@ -102,7 +103,7 @@ export function StoreProvider({ children }) {
     requestGate: (id) => update(id, (o) => {
       o.stage = "R1G";
       o.audit.push({ at: today(), who: role.person, what: "R1 Gate requested – DOA approvers notified" });
-      notify("R1 Gate requested – sent to DOA approvers");
+      notify("R1 Gate requested – sent to the DOA approvers");
       return o;
     }),
     approveGate: (id) => update(id, (o) => {
@@ -110,6 +111,58 @@ export function StoreProvider({ children }) {
       o.audit.push({ at: today(), who: role.person, what: "R1 Gate approved – bid can be submitted" });
       notify("R1 Gate approved – moving to R2");
       setOutcome({ kind: "gate", title: "Bid submission approved", sub: "DOA approval recorded. The opportunity moves to R2 Contract Review.", opp: o.name });
+      return o;
+    }),
+    confirmTeams: (id, sel) => update(id, (o) => {
+      WORKSTREAMS.forEach((w) => {
+        const on = sel[w.id]?.on;
+        o.r1.workstreams[w.id].status = on ? "In progress" : "Not required";
+        o.r1.workstreams[w.id].selectionNote = sel[w.id]?.reason || "";
+      });
+      o.r1.teamsConfirmed = true;
+      o.r1.selection = sel;
+      const names = WORKSTREAMS.filter((w) => sel[w.id]?.on).map((w) => w.label);
+      o.audit.push({ at: today(), who: role.person, what: `R1 teams confirmed – tasks sent to ${names.join(", ")}` });
+      notify(`${names.length} R1 streams launched in parallel`);
+      setOutcome({ kind: "go", title: "R1 streams launched", sub: `${names.join(", ")} now have their tasks, all in parallel.`, opp: o.name, streams: WORKSTREAMS.filter((w) => sel[w.id]?.on).map((w) => w.id) });
+      return o;
+    }),
+    saveStream: (id, wsId, data, complete) => update(id, (o) => {
+      const w = o.r1.workstreams[wsId];
+      w.data = { ...(w.data || {}), ...data };
+      if (complete) {
+        w.status = "Complete";
+        if (wsId === "estimating" && data.validatedValue) o.validatedValue = Number(data.validatedValue);
+      }
+      const label = WORKSTREAMS.find((x) => x.id === wsId).label;
+      o.audit.push({ at: today(), who: role.person, what: complete ? `${label} completed – output recorded` : `${label} updated` });
+      notify(complete ? `${label} marked complete` : `${label} saved`);
+      return o;
+    }),
+    createManual: (f) => {
+      const id = `RP-${2000 + Math.floor(Math.random() * 900)}`;
+      setOpps((list) => {
+        const base = structuredClone(list[0]);
+        const o = {
+          ...base, id, oppNo: "—", sfId: "—", source: "Manual", entryType: f.entryType,
+          name: f.name, customer: f.customer, region: f.region, branch: f.branch, value: Number(f.value) * 1e6,
+          contractType: f.contractType, fundingType: f.fundingType || "Maintenance", jobType: "Contract update", serviceLines: f.serviceLines,
+          winProb: "—", months: 12, startDate: f.startDate, bidDue: f.bidDue, created: today(), owner: role.person,
+          stage: "R0", closed: null, noGoReason: null, r0: { answers: {}, submitted: null, outcome: null }, ad: null,
+          validatedValue: null, sfEngineering: false, fin: makeFinancials(Number(f.value), 12, 3),
+          audit: [{ at: today(), who: role.person, what: `R-Process raised manually – ${f.entryType}` }],
+        };
+        o.r1 = { ...base.r1, teamsConfirmed: false, bidPlan: {} };
+        Object.values(o.r1.workstreams).forEach((w) => { w.status = "Not started"; w.data = {}; });
+        return [o, ...list];
+      });
+      notify("R-Process created – complete R0 next");
+      return id;
+    },
+    saveRecord: (id, key, value, label) => update(id, (o) => {
+      o[key] = value;
+      o.audit.push({ at: today(), who: role.person, what: label });
+      notify(label);
       return o;
     }),
     saveBidPlan: (id, plan) => update(id, (o) => { o.r1.bidPlan = plan; notify("Bid Plan saved"); return o; }),
@@ -138,7 +191,7 @@ export function dataCheck(o) {
 }
 export function gateReadiness(o) {
   const ws = o.r1.workstreams;
-  const required = ["estimating", "credit", "legal", "fleet", "bonding"].concat(ws.engineering.status === "Not required" ? [] : ["engineering"]);
+  const required = WORKSTREAMS.map((w) => w.id).filter((k) => ws[k].status !== "Not required");
   const done = required.filter((k) => ws[k].status === "Complete");
   return { required, done, ready: done.length === required.length };
 }

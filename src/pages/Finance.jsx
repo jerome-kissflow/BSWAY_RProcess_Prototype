@@ -5,6 +5,9 @@ import { Badge, Card, Stat, cx } from "../components/ui";
 
 const PALETTE = ["#7d292b", "#eaa22e", "#d2873a", "#3a3330", "#2f6fde", "#1f8a4c"];
 const axis = { fontSize: 11, fill: "#8a827b" };
+const LABOR = ["Field direct", "Variable indirect", "Site management"];
+const RATES = [["Field direct – journeyman", 48.5], ["Field direct – apprentice", 34.25], ["Variable indirect – foreman", 56], ["Site management", 72]];
+const TYPES = ["Services", "Rental", "Product sales"];
 const tip = { contentStyle: { borderRadius: 10, border: "1px solid #ebe6e1", fontSize: 12 } };
 
 export function ScheduleOfValues({ o }) {
@@ -29,16 +32,27 @@ export function ScheduleOfValues({ o }) {
   const fleetValue = (tons.reduce((a, b) => a + b, 0) / m) * 3150;
   const err = rental / m / fleetValue;
   const balanced = Math.abs(err - 0.028) < 0.012;
+  const hours = total.map((t, i) => ({ month: `M${i + 1}`, "Field direct": Math.round(t * 173 * 0.8), "Variable indirect": Math.round(t * 173 * 0.12), "Site management": Math.round(Math.max(2, t * 0.08) * 173) }));
+  const rev = (k) => o.fin.lines.find((l) => l.key === k).revenue;
+  const rollup = [
+    { type: "Services", sub: "Labor", gl: "4100-100", job: "JA-01 · Field labor", amt: rev("labor") * 0.82, first: true },
+    { type: "Services", sub: "Labor", gl: "4100-200", job: "JA-02 · Site management", amt: rev("labor") * 0.18 },
+    { type: "Services", sub: "Subcontract", gl: "4150-000", job: "JA-09 · Subcontract", amt: rev("subcontract") },
+    { type: "Rental", sub: "Scaffold rental", gl: "4200-100", job: "JA-20 · Rental", amt: rev("rental") },
+    { type: "Rental", sub: "Equipment rental", gl: "4200-300", job: "JA-21 · Equipment", amt: rev("equipment") },
+    { type: "Product sales", sub: "Materials", gl: "4300-000", job: "JA-30 · Materials", amt: rev("materials"), first: true },
+  ];
+  rollup[3].first = true;
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3 rounded-xl border border-gold/40 bg-gold-soft p-4">
         <FlaskConical className="text-[#9a6510]" size={20} />
         <div className="flex-1">
-          <div className="font-semibold text-ink">Concept – Schedule of Values (being designed with BrandSafway)</div>
-          <div className="text-sm text-muted">Agreed on design call 3: load real curves instead of averages. The SoV comes before the Financial Summary and feeds it. For T&amp;M it produces most of the summary from rates.</div>
+          <div className="font-semibold text-ink">Schedule of Values – built in the app</div>
+          <div className="text-sm text-muted">Hours and fleet are entered by month, priced from rate profiles, and rolled up to the FP&amp;A view. Layout to be finalised against BrandSafway's estimating workbook.</div>
         </div>
-        <Badge tone="gold">New module</Badge>
+        <Badge tone="gold">Awaiting BSW workbook</Badge>
       </div>
       <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
         <Stat delay={0} icon={Users} label="Peak headcount" value={peak} sub={`Average ${avg} – what the old form captured`} />
@@ -75,13 +89,56 @@ export function ScheduleOfValues({ o }) {
           </ResponsiveContainer>
         </Card>
       </div>
-      <Card delay={6} title="Open design points (for the BrandSafway working session)">
-        <ul className="grid gap-2 text-sm text-muted md:grid-cols-2">
-          <li>• Fleet groups: scaffold and motorized only, or also hoists and others?</li>
-          <li>• Headcount disciplines: tied to service lines, or a separate craft list?</li>
-          <li>• Utilization assumption used to check rental vs fleet needed.</li>
-          <li>• T&amp;M: which rates turn the SoV into the Financial Summary automatically?</li>
-        </ul>
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1fr_360px]">
+        <Card delay={6} title="Labor hours by month" sub="Split by labor class – each class is priced with its own rate profile">
+          <ResponsiveContainer width="100%" height={260}>
+            <ComposedChart data={hours} margin={{ left: -6, right: 8 }}>
+              <CartesianGrid vertical={false} stroke="#ebe6e1" />
+              <XAxis dataKey="month" tick={axis} axisLine={false} tickLine={false} interval={Math.ceil(m / 8)} />
+              <YAxis tick={axis} axisLine={false} tickLine={false} tickFormatter={(v) => `${Math.round(v / 1000)}k`} />
+              <Tooltip {...tip} formatter={(v) => `${v.toLocaleString()} h`} />
+              <Legend iconType="circle" wrapperStyle={{ fontSize: 11 }} />
+              {LABOR.map((l, i) => <Bar key={l} animationDuration={900} dataKey={l} stackId="h" fill={PALETTE[i]} radius={i === LABOR.length - 1 ? [3, 3, 0, 0] : 0} />)}
+            </ComposedChart>
+          </ResponsiveContainer>
+        </Card>
+        <Card delay={7} title="Parameters" sub="Rate profiles and allowances used to price the hours">
+          <table className="w-full text-sm">
+            <thead className="text-left text-[11px] uppercase tracking-wide text-muted"><tr><th className="pb-2 font-semibold">Profile</th><th className="pb-2 text-right font-semibold">ST</th><th className="pb-2 text-right font-semibold">OT</th><th className="pb-2 text-right font-semibold">DT</th></tr></thead>
+            <tbody>
+              {RATES.map(([k, st]) => (
+                <tr key={k} className="border-t border-line"><td className="py-2 text-ink">{k}</td>
+                  {[1, 1.5, 2].map((x) => <td key={x} className="py-2 text-right font-medium text-ink">${(st * x).toFixed(2)}</td>)}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
+            <div className="rounded-lg bg-[#faf7f4] p-2.5"><div className="text-[11px] text-muted">Per diem</div><div className="font-semibold text-ink">$85 / day</div></div>
+            <div className="rounded-lg bg-[#faf7f4] p-2.5"><div className="text-[11px] text-muted">Travel</div><div className="font-semibold text-ink">$450 / trip</div></div>
+            <div className="rounded-lg bg-[#faf7f4] p-2.5"><div className="text-[11px] text-muted">OT share</div><div className="font-semibold text-ink">12%</div></div>
+            <div className="rounded-lg bg-[#faf7f4] p-2.5"><div className="text-[11px] text-muted">DT share</div><div className="font-semibold text-ink">2%</div></div>
+          </div>
+        </Card>
+      </div>
+      <Card delay={8} title="FP&A roll-up" sub="Job account + cost type → GL account → subtype → type">
+        <div className="overflow-x-auto scrollbar-thin">
+          <table className="w-full min-w-[680px] text-sm">
+            <thead className="text-left text-[11px] uppercase tracking-wide text-muted"><tr>{["Type", "Subtype", "GL account", "Job account · cost type", "Amount"].map((h) => <th key={h} className={cx("pb-3 font-semibold", h === "Amount" && "text-right")}>{h}</th>)}</tr></thead>
+            <tbody>
+              {rollup.map((r, i) => (
+                <tr key={i} className={cx("border-t border-line", r.first && "border-t-2 border-t-ink/10")}>
+                  <td className="py-2 font-semibold text-ink">{r.first ? r.type : ""}</td>
+                  <td className="py-2 text-ink">{r.sub}</td>
+                  <td className="py-2 font-mono text-xs text-muted">{r.gl}</td>
+                  <td className="py-2 text-muted">{r.job}</td>
+                  <td className="py-2 text-right font-semibold text-ink">{fmtMoney(r.amt)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <div className="mt-3 flex flex-wrap gap-2">{TYPES.map((t) => <Badge key={t} tone="brand">{t}: {fmtMoney(rollup.filter((r) => r.type === t).reduce((a, r) => a + r.amt, 0))}</Badge>)}</div>
       </Card>
     </div>
   );

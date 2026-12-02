@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { MessageSquarePlus, AlertTriangle, Lock, CheckCircle2, Info, Send, Ban, ShieldAlert } from "lucide-react";
+import { MessageSquarePlus, AlertTriangle, Lock, CheckCircle2, Info, Send, Ban, ShieldAlert, Database } from "lucide-react";
 import { useStore, dataCheck } from "../store";
 import { R0_SECTIONS, ALL_QUESTIONS, APPROVER_MATRIX } from "../data";
 import { Badge, Button, Card, cx } from "../components/ui";
@@ -112,6 +112,23 @@ export default function R0Form({ o }) {
                 {s.context === "serviceLines" && o.serviceLines.map((l) => <Badge key={l} tone="info">{l}</Badge>)}
               </div>
             }>
+            {s.id === "profit" && (() => {
+              const seed = parseInt(o.oppNo.slice(-3)) || 400;
+              const limit = 0.5 + (seed % 9) * 0.5;
+              const past = seed % 4 === 0 ? 38 : 0;
+              return (
+                <div className="mb-3 rounded-xl border border-info/20 bg-info-soft/60 p-3">
+                  <div className="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-[#1d4a9c]"><Database size={12} /> System data to confirm · Snowflake</div>
+                  <div className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
+                    <div><div className="text-[11px] text-muted">Credit limit</div><div className="font-semibold text-ink">${limit.toFixed(1)}M</div></div>
+                    <div><div className="text-[11px] text-muted">Current exposure</div><div className="font-semibold text-ink">${(limit * 0.42).toFixed(1)}M</div></div>
+                    <div><div className="text-[11px] text-muted">AR past due 60+ days</div><div className={past ? "font-semibold text-bad" : "font-semibold text-ok"}>{past ? `$${past}K` : "None"}</div></div>
+                    <div><div className="text-[11px] text-muted">Customer since</div><div className="font-semibold text-ink">{2004 + (seed % 18)}</div></div>
+                  </div>
+                  <div className="mt-2 text-[11px] text-muted">Shown to help answer the credit and AR questions – the answer is still yours.</div>
+                </div>
+              );
+            })()}
             <div className="space-y-2.5">
               {s.questions.map((q) => <Question key={q.id} o={o} q={q} n={++n} editable={editable} rule={s.rule} />)}
             </div>

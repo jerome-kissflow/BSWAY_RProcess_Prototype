@@ -1,12 +1,14 @@
+import { createPortal } from "react-dom";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, ChevronDown, Cloud, AlertOctagon, ExternalLink, Printer, History, FileText } from "lucide-react";
+import { ArrowLeft, ChevronDown, Cloud, AlertOctagon, ExternalLink, Printer, History, FileText, Presentation, GitCompareArrows, X, PenLine } from "lucide-react";
 import { useStore, stageOf, dataCheck, flaggedOf, gateReadiness } from "../store";
 import { fmtMoney, fmtDate, fmtPct, WORKSTREAMS, APPROVER_MATRIX, CLARIFICATIONS } from "../data";
 import { Badge, Card, Field, StageTracker, Button, Avatar, cx } from "../components/ui";
 import R0Form from "./R0Form";
 import ADApproval from "./ADApproval";
-import { R1Workstreams, BidPlan, Clarifications } from "./R1";
+import { R1Workstreams, BidPlan, Clarifications, doaFor } from "./R1";
+import { RiskRegister, DivisionOfResponsibility } from "./Register";
 import { ScheduleOfValues, FinancialSummary } from "./Finance";
 import { OppFlow } from "./ProcessMap";
 
@@ -17,13 +19,14 @@ function SalesforcePanel({ o }) {
       <button onClick={() => setOpen(!open)} className="flex w-full items-center gap-3 px-5 py-3 text-left">
         <Cloud size={17} className="text-info" />
         <span className="text-sm font-semibold text-ink">Opportunity header</span>
-        <span className="text-xs text-muted">from Salesforce · read-only</span>
+        <span className="text-xs text-muted">{o.source === "Manual" ? `raised manually · ${o.entryType}` : "from Salesforce · read-only"}</span>
         <span className="flex-1" />
         <span className="hidden text-xs text-muted md:inline">{o.customer} · {o.region} · {fmtMoney(o.value)} · {o.contractType}</span>
         <ChevronDown size={16} className={cx("text-muted transition", open && "rotate-180")} />
       </button>
       {open && (
         <div className="grid grid-cols-2 gap-x-6 gap-y-4 border-t border-line px-5 py-4 md:grid-cols-4 lg:grid-cols-6 fade-in">
+          <Field label="Source" value={o.source === "Manual" ? `Manual – ${o.entryType}` : "Salesforce"} />
           <Field label="Salesforce Opp #" value={o.oppNo} />
           <Field label="Salesforce ID (18)" value={<span className="font-mono text-xs">{o.sfId}</span>} />
           <Field label="Customer" value={o.customer} />
@@ -42,14 +45,62 @@ function SalesforcePanel({ o }) {
   );
 }
 
+function changesOf(o) {
+  const out = [];
+  if (o.validatedValue && Math.abs(o.validatedValue - o.value) > 1) out.push(["Bid value", fmtMoney(o.value) + " (Salesforce)", fmtMoney(o.validatedValue) + " (validated by Estimating)"]);
+  Object.entries(o.r1.workstreams).forEach(([k, w]) => {
+    if (w.status === "Not required" && w.selectionNote) out.push([WORKSTREAMS.find((x) => x.id === k).label, "Required by rule", "Removed – " + w.selectionNote]);
+    else if (w.selectionNote) out.push([WORKSTREAMS.find((x) => x.id === k).label, "Not triggered", "Added – " + w.selectionNote]);
+  });
+  const ex = Object.entries(o.r1.workstreams.legal?.data?.checklist || {}).filter(([, v]) => v.v === "Exception");
+  if (ex.length) out.push(["Legal exceptions", "—", ex.map(([k]) => k).join(", ")]);
+  return out;
+}
+
+function ReviewDeck({ o, onClose }) {
+  const flagged = flaggedOf(o);
+  const gr = gateReadiness(o);
+  const doa = doaFor(o);
+  const slides = [
+    { t: "Opportunity", b: [[`${o.customer} · ${o.region}`, `${o.contractType} · ${o.serviceLines.join(", ")}`], ["Value", fmtMoney(o.validatedValue || o.value)], ["Bid due", fmtDate(o.bidDue)]] },
+    { t: "R0 outcome", b: [["Outcome", o.r0.outcome || "—"], ["Flagged answers", String(flagged.length)], ["Area Director", o.ad?.by || "Not needed"]] },
+    { t: "R1 teams", b: gr.required.map((k) => [WORKSTREAMS.find((w) => w.id === k).label, o.r1.workstreams[k].status]) },
+    { t: "Economics", b: [["Revenue", fmtMoney(o.fin.revenue)], ["CGP", fmtPct(o.fin.cgpPct)], ["EBITDA", fmtPct(o.fin.ebitdaPct)]] },
+    { t: "Approval", b: doa.out.map((x) => ["Approver", x]) },
+  ];
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-center p-4">
+      <div className="backdrop-in absolute inset-0 bg-black/50" onClick={onClose} />
+      <div className="pop relative w-full max-w-4xl rounded-2xl bg-[#f4f0ec] p-5 shadow-2xl">
+        <div className="mb-4 flex items-center gap-2"><Presentation size={18} className="text-brand" /><span className="font-semibold text-ink">R1 review deck – generated from the record</span><span className="flex-1" /><button onClick={onClose} className="rounded p-1 text-muted hover:bg-white" aria-label="Close"><X size={18} /></button></div>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {slides.map((sl, i) => (
+            <div key={sl.t} style={{ animationDelay: `${i * 70}ms` }} className="rise aspect-video overflow-hidden rounded-xl bg-white shadow">
+              <div className="h-1.5 bg-brand" />
+              <div className="p-3">
+                <div className="text-[10px] font-bold uppercase tracking-wide text-gold">{i + 1} · {o.name}</div>
+                <div className="text-sm font-bold text-ink">{sl.t}</div>
+                <div className="mt-1.5 space-y-0.5">{sl.b.map(([k, v], j) => <div key={j} className="flex justify-between gap-2 text-[11px]"><span className="truncate text-muted">{k}</span><b className="truncate text-ink">{v}</b></div>)}</div>
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="mt-4 flex justify-end gap-2"><Button variant="ghost" onClick={() => window.print()}><Printer size={14} /> Print</Button><Button onClick={onClose}>Close</Button></div>
+      </div>
+    </div>
+  );
+}
+
 function Overview({ o }) {
+  const [deck, setDeck] = useState(false);
+  const changes = changesOf(o);
   const flagged = flaggedOf(o);
   const gr = gateReadiness(o);
   const ad = APPROVER_MATRIX.find((m) => m.area === o.region);
   return (
     <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
       <div className="space-y-4 xl:col-span-2">
-        <Card delay={4} title="Gate summary" sub="What a reviewer needs at a glance" action={<Button size="sm" variant="ghost" onClick={() => window.print()}><Printer size={14} /> Print summary</Button>}>
+        <Card delay={4} title="Gate summary" sub="What a reviewer needs at a glance" action={<div className="flex gap-1"><Button size="sm" variant="ghost" onClick={() => setDeck(true)}><Presentation size={14} /> R1 review deck</Button><Button size="sm" variant="ghost" onClick={() => window.print()}><Printer size={14} /> Print</Button></div>}>
           <div className="grid gap-3 sm:grid-cols-3">
             <div className="rounded-xl bg-[#faf7f4] p-4">
               <div className="text-xs font-semibold uppercase tracking-wide text-muted">R0 outcome</div>
@@ -63,7 +114,7 @@ function Overview({ o }) {
             </div>
             <div className="rounded-xl bg-[#faf7f4] p-4">
               <div className="text-xs font-semibold uppercase tracking-wide text-muted">Bid economics</div>
-              <div className="mt-1 text-lg font-bold text-ink">{fmtMoney(o.fin.revenue)} · {fmtPct(o.fin.cgpPct)} CGP</div>
+              <div className="mt-1 text-lg font-bold text-ink">{fmtMoney(o.validatedValue || o.fin.revenue)} · {fmtPct(o.fin.cgpPct)} CGP</div>
               <div className="text-xs text-muted">EBITDA {fmtPct(o.fin.ebitdaPct)} · DSO {o.fin.dso} days</div>
             </div>
           </div>
@@ -85,6 +136,17 @@ function Overview({ o }) {
             <div className="flex flex-wrap gap-1.5">{CLARIFICATIONS.filter((c) => c.rule === "mandatory").map((c) => <Badge key={c.id} tone="brand">{c.group}</Badge>)}</div>
           </div>
         </Card>
+        {changes.length > 0 && (
+          <Card delay={5} title="Changes since R0" sub="What moved between the opportunity and the bid" action={<GitCompareArrows size={16} className="text-muted" />}>
+            <div className="divide-y divide-line">
+              {changes.map(([k, a, b]) => (
+                <div key={k} className="grid grid-cols-1 gap-1 py-2.5 text-sm sm:grid-cols-[150px_1fr_1fr]">
+                  <span className="font-semibold text-ink">{k}</span><span className="text-muted line-through decoration-muted/40">{a}</span><span className="font-medium text-ink">{b}</span>
+                </div>
+              ))}
+            </div>
+          </Card>
+        )}
         <Card delay={5} title="Who's doing what" sub="R1 workstream owners">
           <div className="grid gap-2 sm:grid-cols-2">
             {WORKSTREAMS.map((w) => (
@@ -117,6 +179,7 @@ function Overview({ o }) {
           </ol>
         </Card>
       </div>
+      {deck && createPortal(<ReviewDeck o={o} onClose={() => setDeck(false)} />, document.body)}
     </div>
   );
 }
@@ -135,6 +198,8 @@ export default function Opportunity() {
     { id: "bidplan", label: "Bid Plan", tag: "Optional" },
     { id: "sov", label: "Schedule of Values", tag: "New" },
     { id: "financials", label: "Financials & Cash Flow" },
+    { id: "risks", label: "Risk Register", tag: "New" },
+    { id: "dor", label: "Responsibilities", tag: "New" },
     { id: "clarifications", label: "Clarifications" },
     { id: "flow", label: "Workflow" },
   ];
@@ -148,11 +213,12 @@ export default function Opportunity() {
       <div className="mb-4 flex flex-wrap items-start justify-between gap-4">
         <div>
           <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
-            <span className="font-mono">{o.id}</span><span>·</span><span>SF #{o.oppNo}</span>
-            <a href="#" onClick={(e) => e.preventDefault()} className="flex items-center gap-1 text-info">Open in Salesforce <ExternalLink size={11} /></a>
+            <span className="font-mono">{o.id}</span><span>·</span>
+            {o.source === "Manual" ? <Badge tone="info"><PenLine size={10} /> Manual · {o.entryType}</Badge> : <><span>SF #{o.oppNo}</span>
+            <a href="#" onClick={(e) => e.preventDefault()} className="flex items-center gap-1 text-info">Open in Salesforce <ExternalLink size={11} /></a></>}
           </div>
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-ink">{o.name}</h1>
-          <div className="mt-1 text-sm text-muted">{o.customer} · {o.region} · <b className="text-ink">{fmtMoney(o.value)}</b> · bid due {fmtDate(o.bidDue)}</div>
+          <div className="mt-1 text-sm text-muted">{o.customer} · {o.region} · <b className="text-ink">{fmtMoney(o.validatedValue || o.value)}</b>{o.validatedValue ? <span className="ml-1 text-xs text-ok">validated</span> : null} · bid due {fmtDate(o.bidDue)}</div>
         </div>
         <Badge tone={s.tone} className="px-3 py-1 text-xs">{s.label}</Badge>
       </div>
@@ -187,6 +253,8 @@ export default function Opportunity() {
         {tab === "bidplan" && <BidPlan o={o} />}
         {tab === "sov" && <ScheduleOfValues o={o} />}
         {tab === "financials" && <FinancialSummary o={o} />}
+        {tab === "risks" && <RiskRegister o={o} />}
+        {tab === "dor" && <DivisionOfResponsibility o={o} />}
         {tab === "clarifications" && <Clarifications o={o} />}
         {tab === "flow" && <OppFlow o={o} />}
       </div>

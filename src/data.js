@@ -78,12 +78,59 @@ export const APPROVER_MATRIX = [
 ];
 
 export const WORKSTREAMS = [
-  { id: "estimating", label: "Estimating", team: "Central Estimating", output: "Priced scope + attachments", icon: "Calculator" },
-  { id: "engineering", label: "Engineering", team: "Engineering", output: "Design / concept / BOM", icon: "DraftingCompass", optional: true },
-  { id: "fleet", label: "Fleet (with Engineering)", team: "Fleet", output: "Fleet plan & verification", icon: "Truck" },
-  { id: "credit", label: "Credit", team: "Finance – Credit", output: "Credit decision & limit", icon: "CreditCard" },
-  { id: "legal", label: "Legal Disposition", team: "Legal", output: "T&C scorecard → legal risks", icon: "Scale" },
-  { id: "bonding", label: "Bonding", team: "Finance – Credit", output: "Bonding capacity confirmed", icon: "ShieldCheck" },
+  { id: "estimating", label: "Estimating", team: "Central Estimating", output: "Schedule of Values, validated bid value", icon: "Calculator", locked: true },
+  { id: "engineering", label: "Engineering", team: "Engineering (own workflow)", output: "Drawing / model / report / BOM", icon: "DraftingCompass" },
+  { id: "fleet", label: "Fleet", team: "Fleet", output: "Committed / transfer / re-rent / buy", icon: "Truck" },
+  { id: "credit", label: "Credit", team: "Finance – Credit (Credit App)", output: "Customer no., DUNS ID, credit decision", icon: "CreditCard", locked: true },
+  { id: "legal", label: "Legal", team: "Legal", output: "Clause & terms checklist (incl. bonding)", icon: "Scale" },
+];
+
+// Rulebook: which streams join a bid. A new rule is a row, not a development request. (Demo rules.)
+export const RULES = [
+  { id: "EST-001", stream: "estimating", when: "Every bid", blocking: true, locked: true, guidance: "Estimating is mandatory on every bid." },
+  { id: "CRD-001", stream: "credit", when: "Every bid", blocking: true, locked: true, guidance: "Credit is mandatory on every bid – it can't be removed." },
+  { id: "ENG-001", stream: "engineering", when: "Salesforce: Engineering required = Yes", blocking: true, guidance: "Sales sets the engineering flag on the opportunity." },
+  { id: "ENG-002", stream: "engineering", when: "R0: Technical expertise in the market = No", blocking: false, guidance: "Bring engineering in when expertise is in doubt." },
+  { id: "FLT-001", stream: "fleet", when: "Service line includes Scaffold or Motorized Access", blocking: true, guidance: "Fleet is told early that equipment is needed." },
+  { id: "LEG-001", stream: "legal", when: "Specimen contract attached to the bid", blocking: true, guidance: "Legal reviews the contract against the clause list." },
+  { id: "LEG-273", stream: "legal", when: "Liquidated damages identified during contract review", blocking: true, guidance: "Liquidated damages need Legal sign-off." },
+];
+
+// DOA matrix sits over the rulebook. Named approvers are resolved from the organisation mapping (Snowflake).
+export const DOA_TIERS = [
+  { tier: "T4", role: "Branch Manager", min: 0, max: 1e6, basis: "Bid value" },
+  { tier: "T3", role: "Area Manager / Area Director", min: 1e6, max: 5e6, basis: "Bid value" },
+  { tier: "T2", role: "Area VP", min: 5e6, max: 20e6, basis: "Bid value" },
+  { tier: "T1", role: "Executive leadership", min: 20e6, max: null, basis: "Bid value" },
+];
+export const DOA_CRITERIA = [
+  { id: "DOA-LS-25", when: "Lump sum over $25M", approver: "Board approval", note: "From DOA policy" },
+  { id: "DOA-LS-5", when: "Lump sum $5M – $25M", approver: "Executive leadership", note: "From DOA policy" },
+  { id: "DOA-TM-20", when: "T&M from $20M", approver: "Executive leadership", note: "From DOA policy" },
+  { id: "DOA-UL-75", when: "Uncapped liability over $75M (life of contract)", approver: "Board approval", note: "Applies even on T&M" },
+  { id: "DOA-LEG", when: "Legal flags a clause needing approval (e.g. liquidated damages)", approver: "Legal", note: "Legal covers legal terms; CommOps covers commercial" },
+];
+
+export const LEGAL_CHECKLIST = [
+  ["Clauses", "Indemnification"], ["Clauses", "Waiver of subrogation"], ["Clauses", "Force majeure"], ["Clauses", "Liquidated damages"],
+  ["Clauses", "Consequential / indirect damages"], ["Clauses", "Limitation of liability"], ["Clauses", "Warranty"], ["Clauses", "Flow-down of prime contract"],
+  ["Clauses", "Delays, termination, changes"], ["Clauses", "Bonding (bid / performance / payment)"],
+  ["Terms", "Payment days (30 / 60 / 90)"], ["Terms", "Pay-when-paid / pay-if-paid"], ["Terms", "Retention"], ["Terms", "Discounts, volume rebates"],
+  ["Terms", "Audit language"], ["Terms", "Escalation / indexation"], ["Terms", "Scaffold on-rent period"], ["Terms", "Overtime"],
+];
+export const SYSTEM_PREFS = ["Cuplok", "Ringlock", "Safway Systems", "PERI", "Frame & brace", "Tube & clamp", "Other"];
+export const FLEET_POSITIONS = [
+  { id: "committed", label: "Committed", hint: "We have it – soft commit for this bid" },
+  { id: "transfer", label: "Transfer", hint: "Move from another location (may add freight)" },
+  { id: "rerent", label: "Re-rent", hint: "Rent it in from a third party" },
+  { id: "buy", label: "Buy", hint: "Buy it (capex)" },
+];
+export const RISK_CATEGORIES = ["Operational", "Legal", "Financial", "Environmental / EHS", "Commercial"];
+export const DOR_ITEMS = [
+  ["Site facilities", "Change rooms / lunch trailers"], ["Site facilities", "Office trailers"], ["Site facilities", "Site security"],
+  ["Site facilities", "Temporary lighting"], ["Site facilities", "Utilities (power, water)"], ["Site facilities", "Medical services"],
+  ["Training", "Site orientation"], ["Training", "Site-specific / permit training"], ["Transport & equipment", "Cranes / forklifts / manlifts"],
+  ["Transport & equipment", "Freight"], ["PPE & tools", "Standard PPE"], ["PPE & tools", "Specialty PPE / tools"], ["Access", "Scaffold delivery to site"],
 ];
 
 export const CLARIFICATIONS = [
@@ -154,7 +201,7 @@ function workstreamsFor(stage, seed) {
     if (w.id === "engineering" && seed % 3 === 0) status = "Not required";
     ws[w.id] = {
       status,
-      owner: { estimating: estimators[seed % 3], engineering: "Ana Ruiz", fleet: "Fleet Desk", credit: "Credit Team", legal: "Legal Team", bonding: "Credit Team" }[w.id],
+      owner: { estimating: estimators[seed % 3], engineering: "Ana Ruiz", fleet: "Fleet Desk", credit: "Credit Team", legal: "Legal Team" }[w.id],
       due: iso(addDays(TODAY, 2 + ((i + seed) % 6))),
       note: status === "Complete" ? w.output : status === "Waiting" ? "Waiting on customer documents" : "",
     };
@@ -162,7 +209,7 @@ function workstreamsFor(stage, seed) {
   return ws;
 }
 
-function makeFinancials(valueM, months, seed) {
+export function makeFinancials(valueM, months, seed) {
   const rev = valueM * 1e6;
   const mix = { rental: 0.28, labor: 0.46, materials: 0.12, equipment: 0.06, subcontract: 0.08 };
   const gp = { rental: 0.42, labor: 0.17, materials: 0.2, equipment: 0.22, subcontract: 0.06 };
@@ -212,6 +259,20 @@ export function cashflow(fin) {
   return rows;
 }
 
+// Which streams the rulebook pre-selects for a bid, and why
+export function rulesFor(o) {
+  const hits = {};
+  const add = (stream, rule) => { (hits[stream] ||= []).push(rule); };
+  RULES.forEach((r) => {
+    if (r.when === "Every bid") add(r.stream, r);
+    if (r.id === "ENG-001" && o.sfEngineering) add(r.stream, r);
+    if (r.id === "ENG-002" && o.r0?.answers?.q8?.v === "No") add(r.stream, r);
+    if (r.id === "FLT-001" && o.serviceLines.some((l) => ["Scaffold", "Motorized Access"].includes(l))) add(r.stream, r);
+    if (r.id === "LEG-001" && o.contractType === "Lump Sum") add(r.stream, r);
+  });
+  return hits;
+}
+
 export function buildOpportunities() {
   return BASE.map((b, i) => {
     const [name, customer, region, branch, valueM, contract, funding, job, lines, winProb, stageRaw] = b;
@@ -237,7 +298,10 @@ export function buildOpportunities() {
       noGoReason: stageRaw === "NOGO" ? "No estimating capacity" : null,
       r0: { answers: {}, submitted: null, outcome: null },
       ad: null,
-      r1: { workstreams: workstreamsFor(stage, i), bidPlan: {} },
+      r1: { workstreams: workstreamsFor(stage, i), bidPlan: {}, teamsConfirmed: idx >= 2 || stageRaw === "LOST" },
+      source: "Salesforce",
+      sfEngineering: lines.includes("Scaffold") && funding === "Capital",
+      validatedValue: idx >= 2 && i % 3 !== 2 ? Math.round(valueM * (i % 2 ? 0.94 : 1.06) * 10) / 10 * 1e6 : null,
       fin: makeFinancials(valueM, months, i),
       audit: [{ at: iso(created), who: "Salesforce", what: "R-Process created from qualifying opportunity" }],
     };
@@ -264,7 +328,12 @@ export function buildOpportunities() {
         opp.ad = { by: APPROVER_MATRIX.find((m) => m.area === region)?.approver || "Area Director", at: iso(addDays(created, 3)), decisions: dec, result: "Go" };
         opp.audit.push({ at: opp.ad.at, who: opp.ad.by, what: "Area Director approved flagged answers → Go" });
       }
-      opp.audit.push({ at: iso(addDays(created, 3)), who: "System", what: "R1 started – 6 workstreams launched in parallel" });
+      if (opp.r1.teamsConfirmed) opp.audit.push({ at: iso(addDays(created, 3)), who: opp.owner, what: "R1 teams confirmed – streams launched in parallel" });
+    }
+    if (i === 13) { // R1 just opened: teams still to be confirmed
+      opp.r1.teamsConfirmed = false;
+      Object.values(opp.r1.workstreams).forEach((w) => { w.status = "Not started"; w.note = ""; });
+      opp.validatedValue = null;
     }
     if (idx >= 4) opp.audit.push({ at: iso(addDays(created, 9)), who: "DOA Approvers", what: "R1 Gate approved – bid submitted" });
     if (stageRaw === "LOST") opp.audit.push({ at: iso(addDays(created, 12)), who: opp.owner, what: "Marked Lost – awarded to competitor" });

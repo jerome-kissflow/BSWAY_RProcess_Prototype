@@ -39,8 +39,8 @@ export function FlowDiagram({ o }) {
         </div>
       </div>
       <div className="rounded-xl border border-dashed border-line p-4">
-        <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-ink"><Zap size={15} className="text-gold" /> R1 · parallel workstreams (launched together on Go)</div>
-        <div className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-6">
+        <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-ink"><Zap size={15} className="text-gold" /> R1 · rulebook selects the teams, confirmed by the bid owner, then all run in parallel</div>
+        <div className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-5">
           {WORKSTREAMS.map((w) => {
             const s = o?.r1.workstreams[w.id].status;
             return <Node key={w.id} title={w.label} sub={o ? s : w.output} tone={s === "Complete" ? "go" : "base"} state={o && idx >= 2 ? undefined : o ? "todo" : undefined} />;
@@ -49,7 +49,7 @@ export function FlowDiagram({ o }) {
       </div>
       <div className="grid grid-cols-2 items-center gap-3 md:grid-cols-[1fr_auto_1fr_auto_1fr_auto_1fr_auto_1fr]">
         {[
-          [Gavel, "R1 Gate", "DOA approval to submit", "gate", 3],
+          [Gavel, "R1 Gate", "DOA matrix approval to submit", "gate", 3],
           [Handshake, "R2 · Contract", "Checklist, then approval to sign", "base", 4],
           [Users, "R3 · Handover", "Commercial + Execution sign-off", "base", 5],
           [ClipboardCheck, "R4 · Internal Kickoff", "Operations", "base", 6],
@@ -68,7 +68,7 @@ export function FlowDiagram({ o }) {
 export function OppFlow({ o }) {
   const gr = gateReadiness(o);
   const next = o.closed ? `Closed – ${o.closed}` : o.stage === "R0" ? `${o.owner} to complete R0` : o.stage === "AD" ? `Area Director to decide on ${flaggedOf(o).length} flagged answer(s)`
-    : o.stage === "R1" ? (gr.ready ? "CommOps to request the R1 Gate" : `${gr.required.length - gr.done.length} workstream(s) still open`) : o.stage === "R1G" ? "DOA approvers to approve bid submission" : "Next stage owner";
+    : o.stage === "R1" && !o.r1.teamsConfirmed ? "Bid owner to confirm the R1 teams" : o.stage === "R1" ? (gr.ready ? "CommOps to request the R1 Gate" : `${gr.required.length - gr.done.length} workstream(s) still open`) : o.stage === "R1G" ? "DOA approvers to approve bid submission" : "Next stage owner";
   return (
     <Card delay={4} title="Workflow" sub="Where this opportunity is, and who acts next" action={<Badge tone="gold">Next: {next}</Badge>}>
       <FlowDiagram o={o} />
