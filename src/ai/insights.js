@@ -129,18 +129,23 @@ function areaDirector(opps, role) {
   queue.forEach((o) => {
     const f = flagged(o);
     const profit = f.filter((q) => q.section === "profit").length;
-    const rec = f.some((q) => q.id === "q11") ? "Check past-due AR with Credit before approving" : profit >= f.length / 2 ? "Approve with a pricing / margin mitigation note" : "Approve with a staffing mitigation note";
+    const rec = f.some((q) => q.id === "q11") ? "Check AR with Credit first" : profit >= f.length / 2 ? "Approve with a pricing note" : "Approve with a staffing note";
     out.push({
       id: `ad-${o.id}`, tone: "warn", kind: "Recommendation", metric: `${f.length} flags`,
-      title: `${o.name}: ${rec.toLowerCase()}`,
+      title: `${rec} – ${o.name}`,
       detail: `${fmtMoney(o.value)} · ${o.customer}. Flags: ${f.map((q) => q.text.replace(/\?$/, "")).slice(0, 2).join("; ")}${f.length > 2 ? "…" : ""}.`,
       actions: [{ label: "Review & decide", primary: true, run: ({ nav }) => nav(`/opportunity/${o.id}/approval`) }, { label: "Brief me", run: ({ ask }) => ask(`Status of ${o.name}`) }],
     });
   });
-  out.push({
-    id: "ad-pattern", tone: "info", kind: "Pattern", metric: "62%",
-    title: `Most ${area} flags are in “Can We Profit From It?”`,
-    detail: "Margin and terms risks drive most escalations. A standard mitigation note for these could cut decision time further.",
+  const all = opps.filter((o) => (o.stage === "AD" && !o.closed) || o.ad).flatMap((o) => flagged(o));
+  const bySec = { win: "Can We Win It?", exec: "Can We Execute It?", profit: "Can We Profit From It?" };
+  const counts = Object.keys(bySec).map((k) => ({ k, n: all.filter((q) => q.section === k).length })).sort((a, b) => b.n - a.n);
+  const tie = counts[0].n === counts[1].n;
+  const short = (k) => ({ win: "Win", exec: "Execute", profit: "Profit" }[k]);
+  if (all.length) out.push({
+    id: "ad-pattern", tone: "info", kind: "Pattern", metric: tie ? `${counts[0].n} each` : `${pct(counts[0].n, all.length)}%`,
+    title: tie ? `Flags split evenly: ${short(counts[0].k)} and ${short(counts[1].k)}` : `Most flags are in ${short(counts[0].k)}`,
+    detail: `${all.length} flagged answers across escalated bids: ${counts.map((c) => `${bySec[c.k].replace("Can We ", "").replace(" It?", "").replace(" From", "")} ${c.n}`).join(", ")}. A standard mitigation note for the top sections could cut decision time further.`,
     actions: [{ label: "Run approval brief", primary: true, run: ({ nav }) => nav("/agents?run=approval-brief") }],
   });
   return out;
@@ -166,7 +171,7 @@ function team(opps, role) {
   });
   const load = WORKSTREAMS.map((w) => ({ w, n: tasks.filter((t) => t.w.id === w.id).length })).sort((a, b) => b.n - a.n)[0];
   if (load) out.push({
-    id: "t-load", tone: "info", kind: "Workload", metric: String(load.n),
+    id: "t-load", tone: "info", kind: "Workload", metric: `${load.n} open`,
     title: `${load.w.label} carries the most open R1 work`,
     detail: `${load.n} open tasks across ${new Set(tasks.filter((t) => t.w.id === load.w.id).map((t) => t.o.id)).size} bids. Consider rebalancing before the next R0 Go.`,
     actions: [{ label: "Workload report", primary: true, run: ({ nav }) => nav("/agents?run=workload-report") }],

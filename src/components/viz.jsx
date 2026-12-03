@@ -85,7 +85,7 @@ export function Ring({ value, max = 100, size = 84, stroke = 9, color = SERIES[0
 }
 
 /* ---------- stage flow: one segmented bar of open value + per-stage rows ---------- */
-export function StageFlow({ data, onPick }) {
+export function StageFlow({ data, onPick, hideEmpty }) {
   const tip = useTip();
   const live = data.filter((d) => d.value > 0);
   const total = live.reduce((a, d) => a + d.value, 0) || 1;
@@ -104,7 +104,7 @@ export function StageFlow({ data, onPick }) {
         })}
       </div>
       <div className="mt-4 grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-2">
-        {data.map((d, i) => (
+        {data.map((d, i) => (hideEmpty && !d.count ? null :
           <button key={d.stage} onClick={() => onPick?.(d)} className="group flex items-center gap-3 rounded-lg px-1 py-1 text-left hover:bg-[#faf7f4]">
             <span className="h-3 w-3 shrink-0 rounded-[4px]" style={{ background: SEQ[i] }} />
             <span className={cx("w-40 shrink-0 truncate text-xs font-semibold", d.count ? "text-ink" : "text-muted")}>{d.label}</span>

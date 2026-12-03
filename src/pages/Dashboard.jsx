@@ -55,10 +55,10 @@ const stageAgg = (rows) => STAGES.map((s) => {
 const MONTH_COLS = [{ key: "m", label: "Month" }, { key: "created", label: "Evaluated", num: true }, { key: "go", label: "Go", num: true }, { key: "nogo", label: "No-Go", num: true }, { key: "overrides", label: "AD overrides", num: true }, { key: "cycle", label: "Days to R1 gate", num: true }];
 const MONTH_FILTER = [{ key: "m", label: "Months", type: "range", options: MONTHLY.map((m) => m.m) }];
 
-function PipelineCard({ rows, delay, className, title = "Pipeline by stage", sub = "Open value by stage – hover a segment, click to drill in" }) {
+function PipelineCard({ rows, delay, className, hideEmpty, title = "Pipeline by stage", sub = "Open value by stage – hover a segment, click to drill in" }) {
   const nav = useNavigate();
   return <ChartCard delay={delay} className={className} title={title} sub={sub} rows={rows} filters={oppFilters} columns={oppColumns}
-    render={(r) => <StageFlow data={stageAgg(r)} onPick={() => nav("/opportunities")} />} />;
+    render={(r) => <StageFlow data={stageAgg(r)} hideEmpty={hideEmpty} onPick={() => nav("/opportunities")} />} />;
 }
 
 function LeadershipDash() {
@@ -163,17 +163,17 @@ function CommOpsDash() {
       <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-3">
         <Card delay={6} className="xl:col-span-2" title="R1 workstream board" sub="Every R1 opportunity and the status of each parallel workstream">
           <div className="overflow-x-auto scrollbar-thin">
-            <table className="w-full min-w-[860px] text-sm">
+            <table className="w-full min-w-[640px] table-fixed text-sm">
               <thead>
                 <tr className="text-left text-[11px] uppercase tracking-wide text-muted">
-                  <th className="pb-2 font-semibold">Opportunity</th>
+                  <th className="w-[30%] pb-2 font-semibold">Opportunity</th>
                   {WORKSTREAMS.map((w) => <th key={w.id} className="pb-2 text-center font-semibold">{w.label.split(" (")[0]}</th>)}
                 </tr>
               </thead>
               <tbody>
                 {r1.map((o) => (
                   <tr key={o.id} className="cursor-pointer border-t border-line hover:bg-[#faf7f4]" onClick={() => nav(`/opportunity/${o.id}/r1`)}>
-                    <td className="py-2.5 pr-3"><div className="font-semibold text-ink">{o.name}</div><div className="text-xs text-muted">{o.id} · due {fmtDate(o.bidDue)}</div></td>
+                    <td className="py-2.5 pr-3"><div className="truncate font-semibold text-ink">{o.name}</div><div className="text-xs text-muted">{o.id} · due {fmtDate(o.bidDue)}</div></td>
                     {WORKSTREAMS.map((w) => {
                       const s = o.r1.workstreams[w.id].status;
                       return <td key={w.id} className="px-1 text-center"><span className={cx("ws-pill inline-block w-full whitespace-nowrap rounded-md px-1.5 py-1 text-[10.5px] font-semibold", tone[s])}>{s}</span></td>;
@@ -227,7 +227,7 @@ function SalesDash() {
         <Stat delay={2} icon={ShieldCheck} tone="info" label="Waiting on approval" value={mine.filter((o) => o.stage === "AD" || o.stage === "R1G").length} />
         <Stat delay={3} icon={Ban} tone="bad" label="Closed No-Go" value={mine.filter((o) => o.closed === "No-Go").length} />
       </div>
-      <PipelineCard delay={4} className="mt-4" rows={mine.filter((o) => !o.closed).map(oppRow)} title="My pipeline by stage" sub="Your open value by stage" />
+      <PipelineCard delay={4} hideEmpty className="mt-4" rows={mine.filter((o) => !o.closed).map(oppRow)} title="My pipeline by stage" sub="Your open value by stage" />
       <Card delay={5} className="mt-4" title="My opportunities">
         <div className="space-y-3">
           {mine.map((o) => (
@@ -300,15 +300,15 @@ function ADDash() {
           rows={flagRows} filters={[{ key: "section", label: "Section" }, { key: "region", label: "Region" }, { key: "status", label: "Decision" }]}
           columns={[{ key: "id", label: "ID" }, { key: "name", label: "Opportunity" }, { key: "region", label: "Region" }, { key: "section", label: "Section" }, { key: "question", label: "Question" }, { key: "answer", label: "Answer" }, { key: "status", label: "Decision" }]}
           render={(rows, x) => (
-            <ResponsiveContainer width="100%" height={x.expanded ? x.height : 200}>
-              <BarChart data={R0_SECTIONS.slice(1).map((sec) => ({ section: sec.title, Pending: rows.filter((r) => r.section === sec.title && r.status === "Pending").length, Decided: rows.filter((r) => r.section === sec.title && r.status !== "Pending").length }))} margin={{ left: -20, right: 8 }}>
-                <CartesianGrid vertical={false} stroke={C.line} />
-                <XAxis dataKey="section" tick={axis} axisLine={false} tickLine={false} />
-                <YAxis tick={axis} axisLine={false} tickLine={false} allowDecimals={false} />
+            <ResponsiveContainer width="100%" height={x.expanded ? x.height : 150}>
+              <BarChart layout="vertical" data={R0_SECTIONS.slice(1).map((sec) => ({ section: sec.title, Pending: rows.filter((r) => r.section === sec.title && r.status === "Pending").length, Decided: rows.filter((r) => r.section === sec.title && r.status !== "Pending").length }))} margin={{ left: 10, right: 16 }}>
+                <CartesianGrid horizontal={false} stroke={C.line} />
+                <YAxis type="category" dataKey="section" tick={{ ...axis, fill: C.ink }} width={150} axisLine={false} tickLine={false} />
+                <XAxis type="number" tick={axis} axisLine={false} tickLine={false} allowDecimals={false} />
                 <Tooltip {...tip} />
                 <Legend iconType="circle" wrapperStyle={{ fontSize: 11 }} />
-                <Bar dataKey="Pending" stackId="a" fill={SERIES[2]} stroke="#fff" strokeWidth={2} maxBarSize={44} />
-                <Bar dataKey="Decided" stackId="a" fill={SERIES[1]} stroke="#fff" strokeWidth={2} radius={[4, 4, 0, 0]} maxBarSize={44} />
+                <Bar dataKey="Pending" stackId="a" fill={SERIES[2]} stroke="#fff" strokeWidth={2} maxBarSize={20} />
+                <Bar dataKey="Decided" stackId="a" fill={SERIES[1]} stroke="#fff" strokeWidth={2} radius={[0, 4, 4, 0]} maxBarSize={20} />
               </BarChart>
             </ResponsiveContainer>)} />
         <Card delay={6} title="Recent decisions">
