@@ -104,3 +104,10 @@ body {
 @keyframes slideleft { from { transform: translateX(100%); } to { transform: none; } }
 .slide-left { animation: slideleft 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 @media (prefers-reduced-motion: reduce) { .slide-left { animation: none; } }
+
+/* Visible keyboard focus everywhere */
+:focus-visible { outline: 2px solid var(--color-gold); outline-offset: 2px; border-radius: 6px; }
+
+/* Tab strips scroll sideways without a visible bar; the right edge fades to hint at more */
+.tab-strip { scrollbar-width: none; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); }
+.tab-strip::-webkit-scrollbar { display: none; }

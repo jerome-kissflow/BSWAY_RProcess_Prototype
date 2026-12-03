@@ -104,8 +104,8 @@ export function Assistant() {
     <>
       {!open && tour === null && (
         <button onClick={() => setOpen(true)} aria-label="Open the R-Process assistant (Ctrl/⌘ J)" title="Ask the R-Process assistant (⌘J)"
-          className="press group fixed bottom-5 right-5 z-[55] flex h-12 items-center gap-2 rounded-full bg-ink pl-3 pr-4 text-sm font-semibold text-white shadow-[0_10px_30px_rgba(16,21,23,0.35)] hover:bg-ink-2">
-          <span className="ai-shimmer grid h-7 w-7 place-items-center rounded-full"><Sparkles size={15} /></span> Ask AI
+          className="press group fixed bottom-4 right-4 z-[55] flex h-12 items-center gap-2 rounded-full bg-ink px-2.5 text-sm sm:bottom-5 sm:right-5 sm:pl-3 sm:pr-4 font-semibold text-white shadow-[0_10px_30px_rgba(16,21,23,0.35)] hover:bg-ink-2">
+          <span className="ai-shimmer grid h-7 w-7 place-items-center rounded-full"><Sparkles size={15} /></span><span className="hidden sm:inline">Ask AI</span>
         </button>
       )}
       {open && (

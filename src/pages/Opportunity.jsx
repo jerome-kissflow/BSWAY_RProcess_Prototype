@@ -247,9 +247,9 @@ export default function Opportunity() {
       <div className="card mb-4 px-5 py-4"><StageTracker opp={o} /></div>
       <SalesforcePanel o={o} />
 
-      <div className="mb-4 flex gap-1 overflow-x-auto border-b border-line scrollbar-thin no-print">
+      <div className="tab-strip mb-4 flex gap-1 overflow-x-auto border-b border-line no-print">
         {tabs.map((t) => (
-          <Link key={t.id} to={`/opportunity/${o.id}/${t.id}`}
+          <Link key={t.id} to={`/opportunity/${o.id}/${t.id}`} ref={tab === t.id ? (el) => el?.scrollIntoView({ block: "nearest", inline: "nearest" }) : undefined}
             className={cx("-mb-px flex items-center gap-1.5 whitespace-nowrap border-b-2 px-3.5 py-2.5 text-sm font-semibold transition",
               tab === t.id ? "border-brand text-brand" : "border-transparent text-muted hover:text-ink")}>
             {t.label}{t.tag && <span className={cx("rounded px-1 py-px text-[9px] font-bold uppercase", t.tag === "New" ? "bg-gold text-ink" : "bg-[#f1eeea] text-muted")}>{t.tag}</span>}

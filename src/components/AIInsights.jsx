@@ -30,6 +30,7 @@ export function AIInsights() {
   const ctx = { actions, nav, ask: askAssistant };
   if (!list.length) return null;
   const toggle = () => { const v = !open; setOpen(v); try { localStorage.setItem(KEY, v ? "1" : "0"); } catch {} };
+  const shown = list.slice(0, 4);
   const urgent = list.filter((i) => i.tone === "bad").length;
 
   return (
@@ -46,8 +47,8 @@ export function AIInsights() {
         <button onClick={() => nav("/agents")} className="flex shrink-0 items-center gap-1 text-xs font-semibold text-brand hover:underline"><Bot size={13} /> Agents <ArrowRight size={12} /></button>
       </div>
       {open && (
-        <ul className="grid grid-cols-1 gap-2 border-t border-line bg-[#fbf9f7] p-3 lg:grid-cols-2">
-          {list.slice(0, 4).map((it, i) => {
+        <ul className={cx("grid grid-cols-1 gap-2 border-t border-line bg-[#fbf9f7] p-3", shown.length > 1 && "lg:grid-cols-2", shown.length === 3 && "2xl:grid-cols-3")}>
+          {shown.map((it, i) => {
             const t = TONE[it.tone] || TONE.info;
             const main = it.actions.find((a) => a.primary) || it.actions[0];
             const isOpen = expanded === it.id;
@@ -64,7 +65,7 @@ export function AIInsights() {
               <li key={it.id} className="group relative min-w-0 self-start overflow-hidden rounded-lg bg-white shadow-[0_0_0_1px_var(--color-line)] transition hover:shadow-[0_0_0_1px_#e3c48f,0_2px_8px_rgba(16,21,23,0.05)]">
                 <span className={cx("absolute inset-y-0 left-0 w-[3px]", t.bar)} />
                 <div className="flex items-center gap-2.5 py-2 pl-4 pr-2">
-                  <span title={it.kind} className={cx("flex shrink-0 items-center gap-1 rounded-full p-1.5 text-[11px] font-semibold sm:w-[118px] sm:px-2 sm:py-0.5", t.tag)}><KindIcon size={11} className="shrink-0" /><span className="hidden truncate sm:inline">{it.kind}</span></span>
+                  <span title={it.kind} className={cx("flex shrink-0 items-center gap-1 rounded-full p-1.5 text-[11px] font-semibold sm:px-2 sm:py-0.5", t.tag)}><KindIcon size={11} className="shrink-0" /><span className="hidden truncate sm:inline">{it.kind}</span></span>
                   <button onClick={() => setExpanded(isOpen ? null : it.id)} aria-expanded={isOpen} title={it.detail} className="line-clamp-2 min-w-0 flex-1 text-left text-[13px] font-medium leading-snug text-ink hover:text-brand sm:truncate">{it.title}</button>
                   {showMetric && <span className="shrink-0 text-xs font-bold tabular-nums text-ink">{it.metric}</span>}
                   <Btn a={main} primary />

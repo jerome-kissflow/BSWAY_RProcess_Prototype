@@ -107,10 +107,10 @@ export function StageFlow({ data, onPick }) {
         {data.map((d, i) => (
           <button key={d.stage} onClick={() => onPick?.(d)} className="group flex items-center gap-3 rounded-lg px-1 py-1 text-left hover:bg-[#faf7f4]">
             <span className="h-3 w-3 shrink-0 rounded-[4px]" style={{ background: SEQ[i] }} />
-            <span className="w-28 shrink-0 truncate text-xs font-semibold text-ink">{d.label}</span>
+            <span className={cx("w-40 shrink-0 truncate text-xs font-semibold", d.count ? "text-ink" : "text-muted")}>{d.label}</span>
             <span className="relative h-1.5 flex-1 overflow-hidden rounded-full bg-[#f1ece7]"><span className="grow-x absolute inset-y-0 left-0 rounded-full" style={{ width: `${(d.count / maxCount) * 100}%`, background: SEQ[i] }} /></span>
             <span className="w-6 text-right text-xs tabular-nums text-muted">{d.count}</span>
-            <span className="w-14 text-right text-xs font-semibold tabular-nums text-ink">${d.value.toFixed(1)}M</span>
+            <span className={cx("w-14 text-right text-xs font-semibold tabular-nums", d.count ? "text-ink" : "text-muted")}>{d.count ? `$${d.value.toFixed(1)}M` : "—"}</span>
           </button>
         ))}
       </div>
@@ -175,7 +175,7 @@ export function Bullet({ label, value, target, max, fmt = (v) => v, lowerIsBette
 }
 
 /* ---------- waffle (100 squares = proportions) ---------- */
-export function Waffle({ parts, cols = 10 }) {
+export function Waffle({ parts, cols = 20 }) {
   const tip = useTip();
   const total = parts.reduce((a, p) => a + p.value, 0) || 1;
   let cells = [];
@@ -201,15 +201,17 @@ export function DeadlineTimeline({ items, days = 21, onPick }) {
   const ticks = [0, 7, 14, 21].filter((d) => d <= days);
   return (
     <div>
-      <div className="relative ml-[148px] mr-12 h-4">
-        {ticks.map((d) => <span key={d} className="absolute -translate-x-1/2 text-[10px] text-muted" style={{ left: `${(d / days) * 100}%` }}>{d === 0 ? "Today" : `+${d}d`}</span>)}
+      <div className="grid grid-cols-[minmax(140px,38%)_1fr_40px] gap-2 px-1"><span />
+        <div className="relative h-4">
+          {ticks.map((d) => <span key={d} className="absolute -translate-x-1/2 text-[10px] text-muted" style={{ left: `${(d / days) * 100}%` }}>{d === 0 ? "Today" : `+${d}d`}</span>)}
+        </div>
       </div>
       <div className="space-y-1">
         {items.map((it, i) => {
           const x = (Math.max(0, Math.min(days, it.days)) / days) * 100;
           const col = it.days <= 5 ? STATUS.bad : it.days <= 14 ? STATUS.warn : SERIES[1];
           return (
-            <button key={it.id} onClick={() => onPick?.(it)} className="group grid w-full grid-cols-[140px_1fr_40px] items-center gap-2 rounded-lg px-1 py-1.5 text-left hover:bg-[#faf7f4]">
+            <button key={it.id} onClick={() => onPick?.(it)} className="group grid w-full grid-cols-[minmax(140px,38%)_1fr_40px] items-center gap-2 rounded-lg px-1 py-1.5 text-left hover:bg-[#faf7f4]">
               <span className="min-w-0"><span className="block truncate text-xs font-semibold text-ink">{it.name}</span><span className="block truncate text-[10px] text-muted">{it.sub}</span></span>
               <span className="relative h-5">
                 {ticks.map((d) => <span key={d} className="absolute inset-y-0 w-px bg-line" style={{ left: `${(d / days) * 100}%` }} />)}

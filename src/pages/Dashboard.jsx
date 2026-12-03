@@ -116,7 +116,7 @@ function LeadershipDash() {
           render={(rows, x) => <Treemap height={x.expanded ? x.height : 220} data={[...new Set(rows.map((r) => r.region))].map((g) => ({ name: g, value: rows.filter((r) => r.region === g).reduce((a, r) => a + r.valueM, 0) }))} fmt={(v) => `$${v.toFixed(0)}M`} />} />
       </div>
       <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <ChartCard delay={4} title="R0 outcomes" sub="Opportunities evaluated, Jun–Nov · each square = 2%" rows={MONTHLY} filters={MONTH_FILTER} columns={MONTH_COLS}
+        <ChartCard delay={4} title="R0 outcomes" sub="Opportunities evaluated, Jun–Nov · each square = 1%" rows={MONTHLY} filters={MONTH_FILTER} columns={MONTH_COLS}
           render={(rows) => { const t = (k) => rows.reduce((a, m) => a + m[k], 0); return <Waffle parts={[{ name: "Go", value: t("go"), color: SERIES[3] }, { name: "No-Go", value: t("nogo"), color: SERIES[0] }, { name: "Pending", value: t("created") - t("go") - t("nogo"), color: "#cfc6be" }]} />; }} />
         <Card delay={5} className="lg:col-span-2" title="What changed with the new R0" sub="Effect of the redesigned Opportunity Evaluation">
           <div className="grid gap-3 sm:grid-cols-3">

@@ -1,5 +1,5 @@
 import { HashRouter, NavLink, Route, Routes, useLocation } from "react-router-dom";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { LayoutDashboard, BriefcaseBusiness, ShieldCheck, ListChecks, Workflow, Users, RotateCcw, Menu, X, ChevronDown, CheckCircle2, AlertTriangle, XCircle, Search, PlayCircle, Settings2, Bot } from "lucide-react";
 import { CommandPalette, OutcomeModal, TourPanel, Welcome } from "./components/Extras";
 import { StoreProvider, useStore } from "./store";
@@ -131,7 +131,7 @@ function TopNav({ onSearch }) {
 
 function Footer() {
   return (
-    <footer className="mx-auto flex max-w-[1400px] flex-wrap items-center gap-3 border-t border-line px-4 py-5 text-[11px] text-muted lg:px-8">
+    <footer className="mx-auto flex max-w-[1400px] flex-wrap items-center gap-3 border-t border-line px-4 py-5 pb-20 text-[11px] text-muted sm:pb-5 sm:pr-40 lg:px-8 lg:pr-44">
       <span>Prototype with demo data. Decisions from design calls 1–3 and the 1–2 December workshops are built in.</span>
       <span className="flex-1" />
       <span className="flex items-center gap-2">Powered by <img src="./kissflow-logo.png" alt="Kissflow" className="h-3.5" /></span>
@@ -154,6 +154,7 @@ function Toast() {
 function Shell() {
   const [search, setSearch] = useState(false);
   const loc = useLocation();
+  useEffect(() => { window.scrollTo(0, 0); }, [loc.pathname]);
   return (
     <div className="min-h-full">
       <TopNav onSearch={() => setSearch(true)} />
