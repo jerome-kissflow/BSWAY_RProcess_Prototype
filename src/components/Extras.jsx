@@ -115,24 +115,37 @@ export function OutcomeModal() {
 }
 
 // ---------------------------------------------------------------- Guided demo tour
+const click = (sel) => () => setTimeout(() => document.querySelector(sel)?.click(), 50);
+const ask = (q) => () => window.dispatchEvent(new CustomEvent("rp-ask", { detail: q }));
+const go = (to) => () => { window.location.hash = "#" + to; };
+
+// `try` adds a "Try it" button that opens the feature the step talks about
 export const TOUR = [
-  { role: "exec", to: "/", title: "Leadership overview", text: "Portfolio view: pipeline by stage, R0 Go/No-Go trend with Area Director overrides, why opportunities stop, and upcoming bid deadlines." },
-  { role: "sales", to: "/", title: "The Sales Rep's home", text: "Opportunity Owners see their own pipeline and any R0 Opportunity Evaluations waiting to be completed." },
+  { role: "exec", to: "/", title: "Leadership overview", text: "One top navigation for every role. KPI tiles with six-month trends, open value flowing through the stage gates, bid deadlines on a timeline, and why opportunities stop." },
+  { role: "exec", to: "/", title: "AI insights", text: "The strip under the title is worked out from the live data for each persona: risks, trends and next actions. Click a line for the detail and act inline – e.g. nudge the owners of bids due in 5 days. Collapse it with the arrow." },
+  { role: "exec", to: "/", title: "Every chart opens full screen", text: "Use ⤢ on any chart. Filter by region, stage, owner, offering or month – the chart and the data table follow the filters – then download the filtered data as CSV or the chart and data as PDF.", try: { label: "Open Pipeline by stage", run: click('[aria-label="Open Pipeline by stage full screen"]') } },
+  { role: "exec", to: "/", title: "Ask AI – the assistant", text: "Ask AI (or ⌘/Ctrl J) looks up bids, deadlines, approvals, tasks and pipeline, and answers process questions. It runs in the browser; a small on-device model understands reworded questions, and every answer comes from the data or the FAQ.", try: { label: "Ask “What's due this week?”", run: ask("What's due this week?") } },
+  { role: "exec", to: "/agents", title: "AI agents", text: "Each persona has agents that read the data, write a report (CSV / PDF) and propose actions. Nothing changes until you approve, and every action lands in the record's audit trail. Schedules show when each would run.", try: { label: "Run the pipeline report", run: go("/agents?run=pipeline-report") } },
+  { role: "sales", to: "/", title: "The Sales Rep's home", text: "Opportunity Owners see their own pipeline by stage, their bids on a stage tracker, and insights such as R0 answers still open and the next bid deadline." },
+  { role: "sales", to: "/agents", title: "R0 prep agent", text: "The agent suggests R0 answers from Salesforce and past bids for the customer, with a reason for each. Approving pre-fills them marked as AI-suggested – the owner still confirms and submits.", try: { label: "Run R0 prep", run: go("/agents?run=r0-prep") } },
   { role: "sales", to: "/opportunity/RP-1043/r0", title: "Complete R0 in about 2 minutes", text: "16 Yes/No questions, blank by default. Try answering “Are there significant execution risks?” with Yes: a comment becomes mandatory and the preview shows it will go to the Area Director. Then submit." },
-  { role: "ad", to: "/approvals", title: "Area Director decides", text: "Flagged answers arrive here. Open one, approve or reject each line with a rationale. Any rejection closes it as No-Go; all approved launches R1." },
-  { role: "commops", to: "/", title: "CommOps control room", text: "Every R1 opportunity and the status of its parallel streams, plus what needs attention now." },
+  { role: "ad", to: "/", title: "Area Director decides", text: "The insights give a recommendation per escalation (e.g. check past-due AR with Credit first), and the chart shows which R0 sections the flags come from. The approval brief agent summarises the whole queue." },
+  { role: "ad", to: "/approvals", title: "Approve or reject each line", text: "Open an escalation and approve or reject each flagged line with a rationale. Any rejection closes it as No-Go; all approved launches R1." },
+  { role: "commops", to: "/", title: "CommOps control room", text: "Every R1 opportunity and the status of its parallel streams, gate-readiness rings, and insights that act: request the R1 Gate for ready bids, chase blocked teams, fix Salesforce data." },
+  { role: "commops", to: "/agents", title: "Gate chaser & data quality agents", text: "The gate chaser finds waiting or late workstreams, drafts reminders and requests the gate when everything is done. The data quality checker flags past start dates, missing project IDs and possible DOA splits.", try: { label: "Run the gate chaser", run: go("/agents?run=gate-chaser") } },
   { role: "commops", to: "/config", title: "Rulebook & DOA – configuration, not code", text: "CommOps maintains the rules that decide which teams join a bid, the DOA matrix (value tiers plus escalating criteria) and the R0 approvers. A new rule is a new row." },
   { role: "sales", to: "/opportunity/RP-1053/r1", title: "Confirm the R1 teams", text: "On Go, the rulebook pre-selects the teams and shows which rule triggered each. Estimating and Credit are always on. Add a team with a reason or remove one with a justification, then launch them all in parallel." },
+  { role: "team", to: "/", title: "R1 team workload", text: "Open tasks by team and status, what's due next, and insights on blocked work. The task triage agent ranks your tasks by due date, bid deadline and value, and can start the urgent ones.", try: { label: "Open tasks by team", run: click('[aria-label="Open Open tasks by team full screen"]') } },
   { role: "team", to: "/opportunity/RP-1040/r1", title: "Each team's task", text: "Open a stream to see its own task form: Estimating validates the bid value, Credit records the Credit App decision, Legal works through the clause & terms checklist (bonding included), Fleet picks committed / transfer / re-rent / buy." },
   { role: "commops", to: "/opportunity/RP-1040/risks", title: "Risk register & responsibilities", text: "Risks by category with likelihood × consequence and an owner team, plus the division of responsibility between BrandSafway and the client." },
-  { role: "commops", to: "/opportunity/RP-1040/sov", title: "Schedule of Values", text: "Built in the app: hours by month by labor class, priced from rate profiles (ST / OT / DT, per diem, travel), with fleet curves and the FP&A roll-up to services, rental and product sales." },
-  { role: "commops", to: "/opportunity/RP-1040/financials", title: "Financials & cash flow", text: "Revenue and GP by category including Subcontract, KPIs against branch AOP, and the as-bid cash curve with retention release." },
+  { role: "commops", to: "/opportunity/RP-1040/sov", title: "Schedule of Values", text: "Hours by month by labor class, priced from rate profiles, with fleet curves and the FP&A roll-up. Open a curve full screen to filter by month range or discipline.", try: { label: "Open the headcount curve", run: click('[aria-label="Open Headcount curve by discipline full screen"]') } },
+  { role: "commops", to: "/opportunity/RP-1040/financials", title: "Financials & cash flow", text: "Revenue and GP by category including Subcontract, KPIs against branch AOP, and the as-bid cash curve with retention release – exportable as CSV or PDF.", try: { label: "Open the cash flow", run: click('[aria-label="Open As-bid cash flow full screen"]') } },
   { role: "sales", to: "/opportunity/RP-1047/r2", title: "Bid out – R2 waits for Negotiation", text: "Submitting the bid doesn't start R2 – many bids never come back. R2 opens when Salesforce reaches Negotiation; Closed Won only once the contract is signed." },
-  { role: "commops", to: "/opportunity/RP-1044/r2", title: "R2 · Approval to sign", text: "Legal records every term as bid vs as sold, plus bonding, COI and the scorecard. The P&L owner accepts the risk, the as-sold SoV is conformed to the contract value (lines not won are zeroed), then the same DOA as R1 approves signing." },
+  { role: "commops", to: "/opportunity/RP-1044/r2", title: "R2 · Approval to sign", text: "Legal records every term as bid vs as sold, plus bonding, COI and the scorecard. The P&L owner accepts the risk, the as-sold SoV is conformed to the contract value (with an as-bid → as-sold bridge), then the same DOA as R1 approves signing." },
   { role: "commops", to: "/opportunity/RP-1045/r3", title: "R3 · Handover to operations", text: "CommOps orchestrates: Kissflow records the kickoff meeting and attendees, operations acknowledges and assigns the PM, and the J&E job set-up form is filled and exported. No job number, no R4." },
   { role: "commops", to: "/opportunity/RP-1048/r45", title: "R4 / R5 – MVP placeholders", text: "R4 is a board of plan tasks per team (project controls, safety, fleet, manpower, quality, engineering) with links. R5 records the client kickoff and alignment items." },
   { role: "commops", to: "/opportunity/RP-1046", title: "Salesforce data check", text: "Bad opportunity data is blocked before R0 starts – here the project start date is already in the past." },
-  { role: "commops", to: "/opportunity/RP-1042/flow", title: "Where is it, and who's next?", text: "Every record has a live workflow view showing the current step and who acts next." },
+  { role: "commops", to: "/opportunity/RP-1042/flow", title: "Where is it, and who's next?", text: "Every record has a live workflow view showing the current step and who acts next. Ask AI for a status brief on any bid by name." },
 ];
 
 export function TourPanel() {
@@ -149,7 +162,7 @@ export function TourPanel() {
   const s = TOUR[tour];
   const role = ROLES.find((r) => r.id === s.role);
   return (
-    <div className="slideup fixed bottom-4 left-4 right-4 z-40 sm:left-auto sm:right-6 sm:w-[380px]">
+    <div className="slideup fixed bottom-4 left-4 right-4 z-40 sm:right-auto sm:left-6 sm:w-[380px]">
       <div className="overflow-hidden rounded-2xl bg-ink text-white shadow-2xl">
         <div className="h-1 bg-white/10"><div className="h-full bg-gold transition-all duration-500" style={{ width: `${((tour + 1) / TOUR.length) * 100}%` }} /></div>
         <div className="p-5">
@@ -162,6 +175,7 @@ export function TourPanel() {
             <h3 className="mt-2 text-lg font-bold">{s.title}</h3>
             <p className="mt-1.5 text-sm leading-relaxed text-white/75">{s.text}</p>
             <div className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-[11px] text-white/80">Viewing as <b className="text-white">{role.label}</b> · {role.person}</div>
+            {s.try && <button onClick={s.try.run} className="press mt-3 flex w-full items-center justify-center gap-1.5 rounded-lg border border-gold/50 bg-gold/10 py-2 text-sm font-semibold text-gold hover:bg-gold/20"><PlayCircle size={15} /> Try it: {s.try.label}</button>}
           </div>
           <div className="mt-4 flex gap-2">
             <button disabled={tour === 0} onClick={() => actions.setTour(tour - 1)} className="press flex h-9 items-center gap-1 rounded-lg px-3 text-sm font-semibold text-white/80 hover:bg-white/10 disabled:opacity-30"><ArrowLeft size={15} /> Back</button>
@@ -192,10 +206,10 @@ export function Welcome() {
           <div className="shimmer-gold absolute inset-x-0 top-0 h-1" />
           <div className="text-xs font-semibold uppercase tracking-[0.16em] text-gold">BrandSafway · R-Process</div>
           <h2 className="mt-2 text-2xl font-bold leading-tight">From Salesforce opportunity to customer kickoff – governed, in one place.</h2>
-          <p className="mt-2 text-sm text-white/70">A clickable prototype of the design agreed in calls 1–3. Demo data only.</p>
+          <p className="mt-2 text-sm text-white/70">A clickable prototype of the design agreed in calls 1–3 and the December workshops. Demo data only.</p>
         </div>
-        <div className="grid gap-3 p-7 sm:grid-cols-3">
-          {[["R0 in 2 min", "16 Yes/No questions with real off-ramps"], ["Accountable", "Area Director signs every override"], ["Parallel R1", "The rulebook picks the teams; all start together"]].map(([a, b], k) => (
+        <div className="grid gap-3 p-7 sm:grid-cols-2">
+          {[["R0 in 2 min", "16 Yes/No questions with real off-ramps"], ["Accountable", "Area Director signs every override; same DOA at R1 and R2"], ["Parallel R1", "The rulebook picks the teams; all start together"], ["AI built in", "Insights, agents and an assistant that runs in your browser"]].map(([a, b], k) => (
             <div key={a} className="rise rounded-xl bg-[#faf7f4] p-3" style={{ animationDelay: `${200 + k * 90}ms` }}><div className="text-sm font-bold text-brand">{a}</div><div className="mt-0.5 text-xs text-muted">{b}</div></div>
           ))}
         </div>

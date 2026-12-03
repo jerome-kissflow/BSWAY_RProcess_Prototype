@@ -221,13 +221,6 @@ function SalesDash() {
     <>
       <PageHeader title={`Good morning, ${role.person.split(" ")[0]}`} sub="Your opportunities in the R-Process" />
       <AIInsights />
-      {todo.length > 0 && (
-        <div className="mb-4 flex flex-wrap items-center gap-4 rounded-xl border border-gold/40 bg-gold-soft p-4">
-          <Sparkles className="text-[#9a6510]" size={20} />
-          <div className="flex-1"><div className="font-semibold text-ink">{todo.length} Opportunity Evaluation{todo.length > 1 ? "s" : ""} to complete</div><div className="text-sm text-muted">16 quick Yes/No questions – about 2 minutes each.</div></div>
-          <Link to={`/opportunity/${todo[0].id}/r0`}><Button variant="primary">Start R0 <ArrowRight size={16} /></Button></Link>
-        </div>
-      )}
       <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
         <Stat delay={0} icon={BriefcaseBusiness} label="My active opportunities" value={mine.filter((o) => !o.closed).length} />
         <Stat delay={1} icon={DollarSign} tone="gold" label="My pipeline" value={fmtMoney(mine.filter((o) => !o.closed).reduce((a, o) => a + o.value, 0))} />

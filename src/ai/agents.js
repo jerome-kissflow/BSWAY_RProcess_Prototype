@@ -78,7 +78,7 @@ export const AGENTS = [
       const chase = tasks.filter((t) => t.s.status === "Waiting" || daysFrom(t.s.due) <= 2);
       const ready = portfolio(opps).open.filter(gateReady);
       return {
-        steps: [`Checked ${tasks.length} open workstreams`, `${chase.length} are waiting or due in 2 days`, `${ready.length} bid${ready.length === 1 ? " is" : "s are"} ready for the gate`, "Drafted reminders and gate requests"],
+        steps: [`Checked ${tasks.length} open workstreams`, `${chase.length} ${chase.length === 1 ? "is" : "are"} waiting or due in 2 days`, `${ready.length} bid${ready.length === 1 ? " is" : "s are"} ready for the gate`, "Drafted reminders and gate requests"],
         report: {
           title: "R1 gate chaser",
           summary: `${chase.length} reminder${chase.length === 1 ? "" : "s"} and ${ready.length} gate request${ready.length === 1 ? "" : "s"} proposed.`,

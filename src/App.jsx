@@ -145,7 +145,7 @@ function Toast() {
   const Icon = { ok: CheckCircle2, warn: AlertTriangle, bad: XCircle }[toast.tone] || CheckCircle2;
   const color = { ok: "text-ok", warn: "text-warn", bad: "text-bad" }[toast.tone];
   return (
-    <div key={toast.id} className="slideup fixed bottom-6 left-4 z-[60] flex items-center gap-3 rounded-xl bg-ink px-4 py-3 text-sm font-medium text-white shadow-2xl">
+    <div key={toast.id} className="slideup fixed inset-x-0 bottom-6 z-[60] mx-auto flex w-fit max-w-[calc(100%-2rem)] items-center gap-3 rounded-xl bg-ink px-4 py-3 text-sm font-medium text-white shadow-2xl">
       <Icon size={18} className={color} /> {toast.msg}
     </div>
   );
