@@ -7,6 +7,7 @@ import { fmtMoney, fmtDate, offeringsOf, R2_LEGAL_ITEMS, HIGH_RISK_ITEMS, R4_PLA
 import { doaFor } from "./R1";
 import { Badge, Button, Card, Avatar, Empty, cx } from "../components/ui";
 import { Waterfall, Ring, STATUS, fmtM } from "../components/viz";
+import { ExpandChart } from "../components/ChartCard";
 
 const inp = "mt-1 h-9 w-full rounded-lg border border-line bg-white px-3 text-sm outline-none focus:border-gold focus:ring-2 focus:ring-gold/20 disabled:bg-[#faf7f4]";
 const today = () => TODAY.toISOString().slice(0, 10);
@@ -231,7 +232,12 @@ function SovStep({ o, can }) {
         </table>
       </div>
       <div className="mt-4 rounded-xl border border-line p-3">
-        <div className="mb-1 text-xs font-semibold text-ink">As-bid → as-sold bridge</div>
+        <div className="mb-1 flex items-center justify-between gap-2"><span className="text-xs font-semibold text-ink">As-bid → as-sold bridge</span>
+          <ExpandChart title="As-bid → as-sold bridge" sub={`${o.name} · by offering`}
+            rows={off.map((x) => { const sold = lines[x.id].won ? Number(lines[x.id].amount) || 0 : 0; return { offering: x.label, asBid: x.amount, asSold: sold, delta: sold - x.amount, won: lines[x.id].won ? "Won" : "Not won" }; })}
+            filters={[{ key: "offering", label: "Offering" }, { key: "won", label: "Result" }]}
+            columns={[{ key: "offering", label: "Offering" }, { key: "won", label: "Result" }, { key: "asBid", label: "As bid", num: true, fmt: fmtM }, { key: "asSold", label: "As sold", num: true, fmt: fmtM }, { key: "delta", label: "Delta", num: true, fmt: (v) => `${v < 0 ? "−" : "+"}${fmtM(Math.abs(v))}`, csv: (r) => r.delta }]}
+            render={(rows, x) => <Waterfall start={rows.reduce((a, r) => a + r.asBid, 0)} steps={rows.map((r) => ({ label: r.offering, value: r.delta }))} fmt={fmtM} height={x.height} />} /></div>
         <Waterfall start={off.reduce((a, x) => a + x.amount, 0)} steps={off.map((x) => ({ label: x.label, value: (lines[x.id].won ? Number(lines[x.id].amount) || 0 : 0) - x.amount }))} fmt={fmtM} height={190} />
       </div>
       <div className={cx("mt-3 flex items-center gap-2 rounded-lg px-3 py-2 text-xs", match ? "bg-ok-soft text-ok" : "bg-warn-soft text-[#8a5a00]")}>

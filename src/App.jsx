@@ -1,6 +1,6 @@
 import { HashRouter, NavLink, Route, Routes, useLocation } from "react-router-dom";
 import { useState } from "react";
-import { LayoutDashboard, BriefcaseBusiness, ShieldCheck, ListChecks, Workflow, Users, RotateCcw, Menu, X, ChevronDown, CheckCircle2, AlertTriangle, XCircle, Search, PlayCircle, Settings2 } from "lucide-react";
+import { LayoutDashboard, BriefcaseBusiness, ShieldCheck, ListChecks, Workflow, Users, RotateCcw, Menu, X, ChevronDown, CheckCircle2, AlertTriangle, XCircle, Search, PlayCircle, Settings2, Bot } from "lucide-react";
 import { CommandPalette, OutcomeModal, TourPanel, Welcome } from "./components/Extras";
 import { StoreProvider, useStore } from "./store";
 import { ROLES } from "./data";
@@ -13,19 +13,22 @@ import MyTasks from "./pages/MyTasks";
 import ProcessMap from "./pages/ProcessMap";
 import Config from "./pages/Config";
 import NewBid from "./pages/NewBid";
+import Agents from "./pages/Agents";
+import { Assistant } from "./components/Assistant";
 
 const NAV = {
-  exec: ["dash", "opps", "approvals", "process"],
-  commops: ["dash", "opps", "approvals", "tasks", "process", "matrix"],
-  sales: ["dash", "opps", "process"],
-  ad: ["dash", "approvals", "opps", "process"],
-  team: ["dash", "tasks", "opps", "process"],
+  exec: ["dash", "opps", "approvals", "agents", "process"],
+  commops: ["dash", "opps", "approvals", "tasks", "agents", "process", "matrix"],
+  sales: ["dash", "opps", "agents", "process"],
+  ad: ["dash", "approvals", "opps", "agents", "process"],
+  team: ["dash", "tasks", "opps", "agents", "process"],
 };
 const ITEMS = {
   dash: { to: "/", label: "Dashboard", icon: LayoutDashboard, end: true },
   opps: { to: "/opportunities", label: "Opportunities", icon: BriefcaseBusiness },
   approvals: { to: "/approvals", label: "Approvals", icon: ShieldCheck, badge: "ad" },
   tasks: { to: "/tasks", label: "R1 Tasks", icon: ListChecks, badge: "tasks" },
+  agents: { to: "/agents", label: "AI Agents", icon: Bot },
   process: { to: "/process", label: "Process Map", icon: Workflow },
   matrix: { to: "/config", label: "Configuration", icon: Settings2 },
 };
@@ -167,6 +170,7 @@ function Shell() {
             <Route path="/config" element={<Config />} />
             <Route path="/approvers" element={<Config />} />
             <Route path="/new" element={<NewBid />} />
+            <Route path="/agents" element={<Agents />} />
           </Routes>
         </main>
         <Footer />
@@ -175,6 +179,7 @@ function Shell() {
       <CommandPalette open={search} setOpen={setSearch} />
       <TourPanel />
       <OutcomeModal />
+      <Assistant />
       <Welcome />
     </div>
   );

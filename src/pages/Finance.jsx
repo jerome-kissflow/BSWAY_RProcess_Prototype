@@ -3,6 +3,15 @@ import { FlaskConical, Users, Truck, Scale, TrendingUp, Wallet, CheckCircle2, Al
 import { curve, cashflow, fmtMoney, fmtPct } from "../data";
 import { Badge, Card, Stat, cx } from "../components/ui";
 import { Bullet } from "../components/viz";
+import { ChartCard } from "../components/ChartCard";
+
+// Wide month rows → long rows ({ month, [nameKey], [valueKey] }) so charts can be filtered by series
+const toLong = (wide, keys, nameKey, valueKey) => wide.flatMap((r) => keys.map((k) => ({ month: r.month, [nameKey]: k, [valueKey]: r[k] })));
+const toWide = (long, nameKey, valueKey) => {
+  const out = [];
+  long.forEach((r) => { let m = out.find((x) => x.month === r.month); if (!m) out.push((m = { month: r.month })); m[r[nameKey]] = r[valueKey]; });
+  return out;
+};
 
 const PALETTE = ["#7d292b", "#eaa22e", "#d2873a", "#3a3330", "#2f6fde", "#1f8a4c"];
 const axis = { fontSize: 11, fill: "#8a827b" };
@@ -33,6 +42,7 @@ export function ScheduleOfValues({ o }) {
   const fleetValue = (tons.reduce((a, b) => a + b, 0) / m) * 3150;
   const err = rental / m / fleetValue;
   const balanced = Math.abs(err - 0.028) < 0.012;
+  const months = headcount.map((h) => h.month);
   const hours = total.map((t, i) => ({ month: `M${i + 1}`, "Field direct": Math.round(t * 173 * 0.8), "Variable indirect": Math.round(t * 173 * 0.12), "Site management": Math.round(Math.max(2, t * 0.08) * 173) }));
   const rev = (k) => o.fin.lines.find((l) => l.key === k).revenue;
   const rollup = [
@@ -62,22 +72,27 @@ export function ScheduleOfValues({ o }) {
         <Stat delay={3} icon={TrendingUp} tone="info" label="Duration" value={`${m} months`} sub={`${o.contractType} contract`} />
       </div>
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-        <Card delay={4} title="Headcount curve by discipline" sub="Workers on site per month">
-          <ResponsiveContainer width="100%" height={260}>
-            <AreaChart data={headcount} margin={{ left: -20, right: 8 }}>
+        <ChartCard delay={4} title="Headcount curve by discipline" sub="Workers on site per month"
+          rows={toLong(headcount, series.map((x) => x.d), "discipline", "workers")} filters={[{ key: "month", label: "Months", type: "range", options: months }, { key: "discipline", label: "Discipline" }]}
+          columns={[{ key: "month", label: "Month" }, { key: "discipline", label: "Discipline" }, { key: "workers", label: "Workers", num: true }]}
+          render={(rows, x) => { const shown = series.filter((sr) => rows.some((r) => r.discipline === sr.d)); return (
+          <ResponsiveContainer width="100%" height={x.expanded ? x.height : 260}>
+            <AreaChart data={toWide(rows, "discipline", "workers")} margin={{ left: -20, right: 8 }}>
               <CartesianGrid vertical={false} stroke="#ebe6e1" />
               <XAxis dataKey="month" tick={axis} axisLine={false} tickLine={false} interval={Math.ceil(m / 8)} />
               <YAxis tick={axis} axisLine={false} tickLine={false} />
               <Tooltip {...tip} />
               <Legend iconType="circle" wrapperStyle={{ fontSize: 11 }} />
               <ReferenceLine y={avg} stroke="#8a827b" strokeDasharray="4 4" label={{ value: `avg ${avg}`, position: "insideTopRight", fontSize: 10, fill: "#8a827b" }} />
-              {series.map((s, i) => <Area animationDuration={900} animationEasing="ease-out" key={s.d} type="monotone" dataKey={s.d} stackId="1" stroke={PALETTE[i]} fill={PALETTE[i]} fillOpacity={0.75} />)}
+              {shown.map((sr) => { const i = series.indexOf(sr); return <Area animationDuration={900} animationEasing="ease-out" key={sr.d} type="monotone" dataKey={sr.d} stackId="1" stroke={PALETTE[i]} fill={PALETTE[i]} fillOpacity={0.75} />; })}
             </AreaChart>
-          </ResponsiveContainer>
-        </Card>
-        <Card delay={5} title="Fleet curve by major group" sub="What is on rent, and when">
-          <ResponsiveContainer width="100%" height={260}>
-            <ComposedChart data={fleet} margin={{ left: -10, right: 0 }}>
+          </ResponsiveContainer>); }} />
+        <ChartCard delay={5} title="Fleet curve by major group" sub="What is on rent, and when"
+          rows={fleet} filters={[{ key: "month", label: "Months", type: "range", options: months }]}
+          columns={[{ key: "month", label: "Month" }, { key: "Scaffold (tons)", label: "Scaffold (tons)", num: true }, { key: "Motorized (units)", label: "Motorized (units)", num: true }]}
+          render={(rows, x) => (
+          <ResponsiveContainer width="100%" height={x.expanded ? x.height : 260}>
+            <ComposedChart data={rows} margin={{ left: -10, right: 0 }}>
               <CartesianGrid vertical={false} stroke="#ebe6e1" />
               <XAxis dataKey="month" tick={axis} axisLine={false} tickLine={false} interval={Math.ceil(m / 8)} />
               <YAxis yAxisId="t" tick={axis} axisLine={false} tickLine={false} />
@@ -87,22 +102,23 @@ export function ScheduleOfValues({ o }) {
               <Area animationDuration={900} animationEasing="ease-out" yAxisId="t" type="monotone" dataKey="Scaffold (tons)" stroke="#7d292b" fill="#7d292b" fillOpacity={0.18} strokeWidth={2} />
               <Line animationDuration={900} animationEasing="ease-out" yAxisId="u" type="stepAfter" dataKey="Motorized (units)" stroke="#eaa22e" strokeWidth={2.5} dot={false} />
             </ComposedChart>
-          </ResponsiveContainer>
-        </Card>
+          </ResponsiveContainer>)} />
       </div>
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1fr_360px]">
-        <Card delay={6} title="Labor hours by month" sub="Split by labor class – each class is priced with its own rate profile">
-          <ResponsiveContainer width="100%" height={260}>
-            <ComposedChart data={hours} margin={{ left: -6, right: 8 }}>
+        <ChartCard delay={6} title="Labor hours by month" sub="Split by labor class – each class is priced with its own rate profile"
+          rows={toLong(hours, LABOR, "class", "hours")} filters={[{ key: "month", label: "Months", type: "range", options: months }, { key: "class", label: "Labor class" }]}
+          columns={[{ key: "month", label: "Month" }, { key: "class", label: "Labor class" }, { key: "hours", label: "Hours", num: true, fmt: (v) => v.toLocaleString() }]}
+          render={(rows, x) => { const shown = LABOR.filter((l) => rows.some((r) => r.class === l)); return (
+          <ResponsiveContainer width="100%" height={x.expanded ? x.height : 260}>
+            <ComposedChart data={toWide(rows, "class", "hours")} margin={{ left: -6, right: 8 }}>
               <CartesianGrid vertical={false} stroke="#ebe6e1" />
               <XAxis dataKey="month" tick={axis} axisLine={false} tickLine={false} interval={Math.ceil(m / 8)} />
               <YAxis tick={axis} axisLine={false} tickLine={false} tickFormatter={(v) => `${Math.round(v / 1000)}k`} />
               <Tooltip {...tip} formatter={(v) => `${v.toLocaleString()} h`} />
               <Legend iconType="circle" wrapperStyle={{ fontSize: 11 }} />
-              {LABOR.map((l, i) => <Bar key={l} animationDuration={900} dataKey={l} stackId="h" fill={PALETTE[i]} radius={i === LABOR.length - 1 ? [3, 3, 0, 0] : 0} />)}
+              {shown.map((l, k) => <Bar key={l} animationDuration={900} dataKey={l} stackId="h" fill={PALETTE[LABOR.indexOf(l)]} radius={k === shown.length - 1 ? [3, 3, 0, 0] : 0} />)}
             </ComposedChart>
-          </ResponsiveContainer>
-        </Card>
+          </ResponsiveContainer>); }} />
         <Card delay={7} title="Parameters" sub="Rate profiles and allowances used to price the hours">
           <table className="w-full text-sm">
             <thead className="text-left text-[11px] uppercase tracking-wide text-muted"><tr><th className="pb-2 font-semibold">Profile</th><th className="pb-2 text-right font-semibold">ST</th><th className="pb-2 text-right font-semibold">OT</th><th className="pb-2 text-right font-semibold">DT</th></tr></thead>
@@ -175,21 +191,26 @@ export function FinancialSummary({ o }) {
             </tbody>
           </table>
         </Card>
-        <Card delay={8} className="xl:col-span-2" title="KPIs vs branch AOP" sub={`${o.branch} targets`}>
+        <ChartCard delay={8} className="xl:col-span-2" title="KPIs vs branch AOP" sub={`${o.branch} targets`}
+          rows={[...f.kpis, { k: "DSO (days)", contract: f.dso, target: f.dsoTarget, days: true }]} filters={[{ key: "k", label: "KPI" }]}
+          columns={[{ key: "k", label: "KPI" }, { key: "contract", label: "Contract", num: true, fmt: (v, r) => (r.days ? `${Math.round(v)} d` : fmtPct(v)) }, { key: "target", label: "AOP target", num: true, fmt: (v, r) => (r.days ? `${Math.round(v)} d` : fmtPct(v)) }]}
+          render={(rows) => (<>
           <div className="space-y-5">
-            {[...f.kpis, { k: "DSO (days)", contract: f.dso, target: f.dsoTarget, days: true }].map((k) => (
+            {rows.map((k) => (
               <Bullet key={k.k} label={k.k} value={k.contract} target={k.target} lowerIsBetter={k.days} fmt={k.days ? (v) => `${Math.round(v)} d` : fmtPct} />
             ))}
           </div>
-          <p className="mt-3 text-xs text-muted">Variances are shown to approvers, not blocked.</p>
-        </Card>
+          <p className="mt-3 text-xs text-muted">Variances are shown to approvers, not blocked.</p></>)} />
       </div>
-      <Card delay={4} title="As-bid cash flow" sub="Monthly net cash flow (bars) and cumulative position (line). Retention is held back and released at the end."
-        action={<div className="flex gap-1.5"><Badge tone="muted">Manual monthly %</Badge><Badge tone="gold">Subcontract & retention rows</Badge></div>}>
-        <ResponsiveContainer width="100%" height={300}>
-          <ComposedChart data={cf} margin={{ left: 10, right: 8 }}>
+      <ChartCard delay={4} title="As-bid cash flow" sub="Monthly net cash flow (bars) and cumulative position (line). Retention is held back and released at the end."
+        action={<div className="hidden gap-1.5 md:flex"><Badge tone="muted">Manual monthly %</Badge><Badge tone="gold">Subcontract & retention rows</Badge></div>}
+        rows={cf} filters={[{ key: "month", label: "Months", type: "range", options: cf.map((r) => r.month) }]}
+        columns={[{ key: "month", label: "Month" }, { key: "net", label: "Monthly net", num: true, fmt: (v) => fmtMoney(Math.abs(v)).replace("$", v < 0 ? "-$" : "$"), csv: (r) => Math.round(r.net) }, { key: "cumulative", label: "Cumulative", num: true, fmt: (v) => fmtMoney(Math.abs(v)).replace("$", v < 0 ? "-$" : "$"), csv: (r) => Math.round(r.cumulative) }]}
+        render={(rows, x) => (<>
+        <ResponsiveContainer width="100%" height={x.expanded ? x.height : 300}>
+          <ComposedChart data={rows} margin={{ left: 10, right: 8 }}>
             <CartesianGrid vertical={false} stroke="#ebe6e1" />
-            <XAxis dataKey="month" tick={axis} axisLine={false} tickLine={false} interval={Math.ceil(cf.length / 12)} />
+            <XAxis dataKey="month" tick={axis} axisLine={false} tickLine={false} interval={Math.ceil(rows.length / 12)} />
             <YAxis tick={axis} axisLine={false} tickLine={false} tickFormatter={(v) => fmtMoney(Math.abs(v)).replace("$", v < 0 ? "-$" : "$")} />
             <Tooltip {...tip} formatter={(v) => fmtMoney(Math.abs(v)).replace("$", v < 0 ? "-$" : "$")} />
             <Legend iconType="circle" wrapperStyle={{ fontSize: 11 }} />
@@ -202,8 +223,7 @@ export function FinancialSummary({ o }) {
           <div className="rounded-lg bg-[#faf7f4] p-3"><div className="text-xs text-muted">Contractual DSO</div><div className="font-bold text-ink">{f.dso} days</div></div>
           <div className="rounded-lg bg-[#faf7f4] p-3"><div className="text-xs text-muted">Retention</div><div className="font-bold text-ink">{fmtPct(f.retention)} · released final month</div></div>
           <div className={cx("rounded-lg p-3", trough < 0 ? "bg-warn-soft" : "bg-ok-soft")}><div className="text-xs text-muted">Lowest cumulative position</div><div className="font-bold text-ink">{fmtMoney(Math.abs(trough))} {trough < 0 ? "out" : "in"}</div></div>
-        </div>
-      </Card>
+        </div></>)} />
     </div>
   );
 }

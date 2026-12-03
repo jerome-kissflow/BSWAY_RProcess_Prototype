@@ -12,6 +12,7 @@ const PAGES = [
   { label: "Approvals", to: "/approvals", icon: ShieldCheck },
   { label: "R1 Tasks", to: "/tasks", icon: ListChecks },
   { label: "Process Map", to: "/process", icon: Workflow },
+  { label: "AI agents – reports and actions", to: "/agents", icon: Sparkles },
   { label: "Configuration – rulebook, DOA, approvers", to: "/config", icon: Users },
   { label: "New R-Process (manual)", to: "/new", icon: BriefcaseBusiness },
 ];
