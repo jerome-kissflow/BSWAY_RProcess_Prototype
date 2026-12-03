@@ -1,6 +1,6 @@
 # BrandSafway R-Process – Clickable Prototype
 
-A clickable prototype of the BrandSafway **R-Process** (bid governance and handover, R0 → R5) on Kissflow. It's built to walk the customer through the design decisions agreed in design calls 1–3 and the 1 December workshop.
+A clickable prototype of the BrandSafway **R-Process** (bid governance and handover, R0 → R5) on Kissflow. It's built to walk the customer through the design decisions agreed in design calls 1–3 and the 1 and 2 December workshops.
 
 All people, customers and figures are **fictional demo data**. Changes you make are saved in your browser. Use **Reset demo** in the top bar to start again.
 
@@ -19,6 +19,11 @@ All people, customers and figures are **fictional demo data**. Changes you make 
 | **Configuration** | CommOps maintains the rulebook (a rule is a row), the DOA matrix and the R0 approvers |
 | **Manual entry** | New R-Process for a pricing exercise or a reopened contract; source shown as Manual |
 | **Risk register / Responsibilities** | Risks by category with likelihood × consequence and owner team; division of responsibility BSW / Client / N/A |
+| **DOA (2 Dec)** | Same DOA for R1 and R2. LS / UR over $5M → executive approvers; T&M from $20M → three levels; LS over $25M and uncapped liability over $75M → Board with evidence; rental-only table; bid splitting to dodge a level is a breach. Many offerings → one opportunity → one contract; DOA on the sum. Project ID placeholder |
+| **Bid submitted** | New stage after the R1 Gate. Proposal issued doesn't start R2; Salesforce Negotiation does (demo buttons simulate it, or Closed Lost) |
+| **R2 · Approval to sign** | Legal records each term as bid vs as sold (Same / Better / Worse), bonding (priced in?), COI limit, scorecard upload → P&L owner accepts the risk or renegotiates → as-sold SoV conformed to the contract value (lines not won zeroed, delta shown) → R2 summary → same DOA approves signing → Closed Won |
+| **R3 · Handover to Ops** | CommOps orchestrates. SharePoint folder per opportunity, kickoff meeting recorded (date, attendees, notes), ops acknowledgement, PM assigned, J&E job set-up form (FP&A type / subtype / job account / cost type / hours) with export, job number(s) required before R3 closes |
+| **R4 / R5** *(MVP placeholders)* | R4 board of plan tasks per team with links, then site kickoff; R5 client kickoff with attendees and alignment items |
 | **Bid Plan** | Optional sales → estimating handover. Never blocks the gate |
 | **Schedule of Values** | Built in the app: headcount and fleet curves, labor hours by month by class, rate profiles (ST / OT / DT, per diem, travel) and the FP&A roll-up. Layout to be finalised against BSW's workbook |
 | **Financials & Cash Flow** | Revenue and GP by category (including Subcontract), KPIs vs branch AOP, as-bid cash flow with retention release |
@@ -28,7 +33,7 @@ All people, customers and figures are **fictional demo data**. Changes you make 
 
 ## Built for a smooth demo
 
-- **Guided demo**: a 13-step tour (top bar, or the welcome screen on first visit). It switches role and page automatically and explains each screen.
+- **Guided demo**: a 17-step tour (top bar, or the welcome screen on first visit). It switches role and page automatically and explains each screen.
 - **⌘/Ctrl + K search**: jump to any opportunity, customer or page.
 - **Outcome screens**: animated confirmation after R0 submit, Area Director decisions and the R1 Gate.
 - **Motion**: count-up KPIs, staggered card entrances, an animated stage tracker and animated charts. Respects the "reduce motion" setting.
@@ -45,7 +50,10 @@ Click **Guided demo**, or follow these steps yourself:
 4. As **Sales Rep**, open *Aluminium Smelter Relining → R1* and confirm the teams the rulebook picked.
 5. Switch to **R1 Team**: open each stream's task and complete it. Then as **CommOps**, **Request R1 Gate**.
 6. Switch to **Leadership** to approve the bid submission.
-7. Open *Stadium Renovation* to see the Salesforce data-check block.
+7. Open *Pipeline Station Coatings* (bid out) and, as **Sales Rep**, move it to Negotiation – R2 opens.
+8. As **CommOps**, open *Paper Mill Boiler Rebuild → R2 Contract*: complete legal, accept the risk, fill the as-sold SoV, request approval to sign. Switch to **Leadership** to approve – R3 opens.
+9. Open *Chemical Plant Maintenance MSA → R3 Handover*: record the kickoff, acknowledge, assign the PM, add a J&E job number and complete.
+10. Open *Stadium Renovation* to see the Salesforce data-check block.
 
 ## Run locally
 

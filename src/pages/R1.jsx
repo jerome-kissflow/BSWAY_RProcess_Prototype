@@ -10,13 +10,14 @@ const TONE = { Complete: "ok", "In progress": "gold", Waiting: "warn", "Not star
 const inp = "mt-1 h-9 w-full rounded-lg border border-line bg-white px-3 text-sm outline-none focus:border-gold focus:ring-2 focus:ring-gold/20 disabled:bg-[#faf7f4]";
 
 // DOA approvers from the configured matrix: value tier plus any escalating criteria
-export function doaFor(o) {
-  const v = o.validatedValue || o.value;
+export function doaFor(o, atValue) {
+  const v = atValue || o.validatedValue || o.value;
   const tier = DOA_TIERS.find((t) => v >= t.min && (t.max === null || v < t.max));
   const out = [`${tier.tier} – ${tier.role}`];
-  if (o.contractType === "Lump Sum" && v > 25e6) out.push("Board approval (lump sum > $25M)");
-  else if (o.contractType === "Lump Sum" && v >= 5e6) out.push("Executive leadership (lump sum $5–25M)");
-  if (o.contractType === "T&M" && v >= 20e6) out.push("Executive leadership (T&M ≥ $20M)");
+  const ls = ["Lump Sum", "Unit Rate"].includes(o.contractType);
+  if (o.contractType === "Lump Sum" && v > 25e6) out.push("Board approval (lump sum > $25M) – evidence attached");
+  if (ls && v > 5e6) out.push("Executive approvers (LS / UR > $5M)");
+  if (o.contractType === "T&M" && v >= 20e6) out.push("Three levels: Branch Manager → Area VP + finance → President + finance director");
   const ld = o.r1.workstreams.legal?.data?.checklist?.["Liquidated damages"]?.v === "Exception";
   if (ld) out.push("Legal (liquidated damages)");
   return { basis: v, tier, out };

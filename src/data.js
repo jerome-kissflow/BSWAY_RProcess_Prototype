@@ -15,9 +15,10 @@ export const STAGES = [
   { id: "AD", label: "Area Director Review", short: "R0 · AD" },
   { id: "R1", label: "Bid Preparation", short: "R1" },
   { id: "R1G", label: "Approval to Submit", short: "R1 Gate" },
-  { id: "R2", label: "Contract Review", short: "R2" },
-  { id: "R3", label: "Internal Handover", short: "R3" },
-  { id: "R4", label: "Internal Kickoff", short: "R4" },
+  { id: "SUB", label: "Bid Submitted", short: "Bid out" },
+  { id: "R2", label: "Approval to Sign", short: "R2" },
+  { id: "R3", label: "Handover to Ops", short: "R3" },
+  { id: "R4", label: "Ops Planning", short: "R4" },
   { id: "R5", label: "Customer Kickoff", short: "R5" },
 ];
 export const CLOSED = { NOGO: "No-Go", LOST: "Lost", DONE: "Complete" };
@@ -97,19 +98,77 @@ export const RULES = [
 ];
 
 // DOA matrix sits over the rulebook. Named approvers are resolved from the organisation mapping (Snowflake).
+// R1 (approval to submit) and R2 (approval to sign) use the SAME DOA. Basis at R2 is the as-sold contract value.
 export const DOA_TIERS = [
-  { tier: "T4", role: "Branch Manager", min: 0, max: 1e6, basis: "Bid value" },
-  { tier: "T3", role: "Area Manager / Area Director", min: 1e6, max: 5e6, basis: "Bid value" },
-  { tier: "T2", role: "Area VP", min: 5e6, max: 20e6, basis: "Bid value" },
-  { tier: "T1", role: "Executive leadership", min: 20e6, max: null, basis: "Bid value" },
+  { tier: "T4", role: "Branch Manager", min: 0, max: 1e6, basis: "Bid / contract value" },
+  { tier: "T3", role: "Area Manager / Area Director", min: 1e6, max: 5e6, basis: "Bid / contract value" },
+  { tier: "T2", role: "Area VP + finance leader", min: 5e6, max: 20e6, basis: "Bid / contract value" },
+  { tier: "T1", role: "President + finance director", min: 20e6, max: null, basis: "Bid / contract value" },
 ];
 export const DOA_CRITERIA = [
-  { id: "DOA-LS-25", when: "Lump sum over $25M", approver: "Board approval", note: "From DOA policy" },
-  { id: "DOA-LS-5", when: "Lump sum $5M – $25M", approver: "Executive leadership", note: "From DOA policy" },
-  { id: "DOA-TM-20", when: "T&M from $20M", approver: "Executive leadership", note: "From DOA policy" },
-  { id: "DOA-UL-75", when: "Uncapped liability over $75M (life of contract)", approver: "Board approval", note: "Applies even on T&M" },
+  { id: "DOA-LS-5", when: "Labor-related lump sum / unit rate over $5M", approver: "Executive approvers", note: "DOA document" },
+  { id: "DOA-TM-20", when: "Labor-related T&M from $20M", approver: "Branch Manager → Area VP + finance leader → President + finance director", note: "Three levels, in order" },
+  { id: "DOA-LS-25", when: "Lump sum over $25M", approver: "Board approval", note: "Not in the DOA document – agreed. Board evidence attached for audit" },
+  { id: "DOA-UL-75", when: "Uncapped liability over $75M (life of contract)", approver: "Board approval", note: "Applies even on T&M. Board evidence attached for audit" },
+  { id: "DOA-RENT", when: "Sales and rental-only work", approver: "Own table with higher limits", note: "Lower risk profile" },
   { id: "DOA-LEG", when: "Legal flags a clause needing approval (e.g. liquidated damages)", approver: "Legal", note: "Legal covers legal terms; CommOps covers commercial" },
+  { id: "DOA-SPLIT", when: "Bids split to stay under a DOA level", approver: "CommOps review", note: "Breach of DOA – checked via the Salesforce project ID" },
 ];
+
+// ---- R2 / R3 (2 Dec workshop)
+export const SF_STAGES = ["Proposal development", "Proposal issued", "Negotiation", "Delay / hold", "Closed Won", "Closed Lost"];
+export const R2_LEGAL_ITEMS = [
+  "Retention", "Audit language", "Insurance (COI types & limits)", "Bonding", "Overtime", "PO / order of precedence", "Scope of work",
+  "Billing & payment terms", "Disputes & set-offs", "Consequential damages", "Liquidated damages", "Limitation of liability", "Indemnification",
+  "Force majeure", "Termination rights", "Rental pricing escalation", "Other compensation provisions",
+];
+export const HIGH_RISK_ITEMS = ["Consequential damages", "Liquidated damages", "Limitation of liability", "Indemnification"];
+export const R4_PLANS = [
+  { id: "pc", label: "Project controls plan", team: "Project Controls" },
+  { id: "safety", label: "Safety execution plan", team: "Safety" },
+  { id: "fleet", label: "Fleet & equipment plan", team: "Fleet / Operations" },
+  { id: "manpower", label: "Manpower plan", team: "Operations" },
+  { id: "quality", label: "Quality plan", team: "Quality" },
+  { id: "eng", label: "Engineering design (Autodesk)", team: "Engineering" },
+];
+export const ALIGN_CATS = ["Schedule / start date", "Site access", "Scope clarification", "Reporting", "Other"];
+// Job set-up master list (configurable; to be validated by the J&E operations owner). Demo rows.
+export const JOB_MASTER = [
+  { type: "Services", sub: "Labor", account: "010", cost: "1B", label: "Field direct wages", hours: true },
+  { type: "Services", sub: "Labor", account: "012", cost: "1B", label: "Non-billable labor", hours: true },
+  { type: "Services", sub: "Labor", account: "014", cost: "1B", label: "Site management", hours: true },
+  { type: "Services", sub: "Labor", account: "010", cost: "2P", label: "Payroll tax", hours: false },
+  { type: "Services", sub: "Labor", account: "010", cost: "2F", label: "Union fringe", hours: false },
+  { type: "Services", sub: "Subcontract", account: "150", cost: "5S", label: "Subcontract", hours: false },
+  { type: "Rental", sub: "Scaffold rental", account: "200", cost: "3R", label: "Scaffold rental", hours: false },
+  { type: "Rental", sub: "Equipment rental", account: "210", cost: "3E", label: "Equipment rental", hours: false },
+  { type: "Rental", sub: "Freight", account: "220", cost: "3F", label: "Freight", hours: false },
+  { type: "Product sales", sub: "Materials", account: "300", cost: "4M", label: "Permanent material", hours: false },
+  { type: "Product sales", sub: "Sales", account: "310", cost: "4D", label: "Damaged beyond repair", hours: false },
+];
+
+// Offerings on the opportunity (many offerings → one opportunity). As-bid split of the validated value.
+export function offeringsOf(o) {
+  const v = o.validatedValue || o.value;
+  const w = o.serviceLines.map((_, i) => [0.5, 0.3, 0.2, 0.15][i] || 0.1);
+  const t = w.reduce((a, b) => a + b, 0);
+  return o.serviceLines.map((l, i) => {
+    const amount = Math.round((v * w[i]) / t / 1000) * 1000;
+    return { id: l, label: l, amount, hours: Math.round((amount * 0.46) / 82) };
+  });
+}
+export function newR2(o, seed = 0) {
+  const off = offeringsOf(o);
+  const factor = [0.96, 0.92, 1.02, 0.9][seed % 4];
+  const contract = Math.round(((o.validatedValue || o.value) * factor) / 1000) * 1000;
+  return {
+    sfStage: "Negotiation", contractValue: contract,
+    legal: { items: {}, bonding: null, pricedIn: null, coi: null, scorecard: null, concerns: "", done: false },
+    risk: { decision: null, note: "", done: false },
+    sov: { lines: Object.fromEntries(off.map((x) => [x.id, { won: true, amount: null, hours: null }])), done: false },
+    approval: { requested: false, approved: false, evidence: null },
+  };
+}
 
 export const LEGAL_CHECKLIST = [
   ["Clauses", "Indemnification"], ["Clauses", "Waiver of subrogation"], ["Clauses", "Force majeure"], ["Clauses", "Liquidated damages"],
@@ -156,7 +215,7 @@ const BASE = [
   ["Paper Mill Boiler Rebuild", "Evergreen Paper Co.", "East Union", "Charlotte", 4.2, "T&M", "Maintenance", "Maintenance", ["Refractory", "Insulation"], "High", "R2"],
   ["Chemical Plant Maintenance MSA", "Riverbend Chemicals", "Gulf", "Freeport", 12.8, "T&M", "Maintenance", "Maintenance", ["Scaffold", "Insulation"], "High", "R3"],
   ["Stadium Renovation", "Metro Sports Authority", "West OS", "Phoenix Commercial", 9.1, "Lump Sum", "Capital", "Commercial", ["Scaffold"], "Low", "R0"],
-  ["Pipeline Station Coatings", "Prairie Midstream", "Canada", "Edmonton", 3.6, "Unit Rate", "Maintenance", "Maintenance", ["Coatings"], "Medium", "R1"],
+  ["Pipeline Station Coatings", "Prairie Midstream", "Canada", "Edmonton", 3.6, "Unit Rate", "Maintenance", "Maintenance", ["Coatings", "Insulation"], "Medium", "SUB"],
   ["Power Plant Outage", "Summit Power", "West Union", "Salt Lake City", 7.9, "T&M", "Turnaround", "Turnaround", ["Scaffold", "Insulation", "Refractory"], "High", "R4"],
   ["Battery Plant Fit-out", "Volta Cell Manufacturing", "East OS", "Nashville", 18.3, "Lump Sum", "Capital", "New Build", ["Scaffold", "Fireproofing"], "Medium", "NOGO"],
   ["Bridge Rehabilitation", "State DOT District 4", "East Union", "Pittsburgh", 5.5, "Unit Rate", "Capital", "Infrastructure", ["Scaffold", "Coatings"], "Low", "AD"],
@@ -300,6 +359,7 @@ export function buildOpportunities() {
       ad: null,
       r1: { workstreams: workstreamsFor(stage, i), bidPlan: {}, teamsConfirmed: idx >= 2 || stageRaw === "LOST" },
       source: "Salesforce",
+      projectId: i % 4 === 0 ? `PRJ-${7300 + i}` : "",
       sfEngineering: lines.includes("Scaffold") && funding === "Capital",
       validatedValue: idx >= 2 && i % 3 !== 2 ? Math.round(valueM * (i % 2 ? 0.94 : 1.06) * 10) / 10 * 1e6 : null,
       fin: makeFinancials(valueM, months, i),
@@ -335,7 +395,30 @@ export function buildOpportunities() {
       Object.values(opp.r1.workstreams).forEach((w) => { w.status = "Not started"; w.note = ""; });
       opp.validatedValue = null;
     }
-    if (idx >= 4) opp.audit.push({ at: iso(addDays(created, 9)), who: "DOA Approvers", what: "R1 Gate approved – bid submitted" });
+    if (idx >= 4) opp.audit.push({ at: iso(addDays(created, 9)), who: "DOA Approvers", what: "R1 Gate approved – bid submitted (Salesforce: Proposal issued)" });
+    if (idx >= 5) {
+      opp.r2 = newR2(opp, i);
+      opp.audit.push({ at: iso(addDays(created, 14)), who: "Salesforce", what: "Stage → Negotiation: R2 opened" });
+    }
+    if (idx >= 6) { // R2 finished: legal, risk acceptance, as-sold SoV, signed
+      const r2 = opp.r2;
+      R2_LEGAL_ITEMS.forEach((k, j) => { r2.legal.items[k] = { v: j === 7 ? "Worse" : j === 13 ? "Better" : "Same", note: j === 7 ? "Payment terms moved from 60 to 90 days" : j === 13 ? "Wider force majeure relief" : "" }; });
+      Object.assign(r2.legal, { bonding: "No", pricedIn: "N/A", coi: "$5M standard", scorecard: "Legal scorecard.pdf", done: true });
+      r2.risk = { decision: "Accept", note: "90-day terms accepted – priced into cash flow.", by: "Area Ops Leader", done: true };
+      const off = offeringsOf(opp); const tot = off.reduce((a, x) => a + x.amount, 0);
+      off.forEach((x) => { r2.sov.lines[x.id] = { won: true, amount: Math.round((x.amount / tot) * r2.contractValue), hours: Math.round(x.hours * r2.contractValue / tot) }; });
+      r2.sov.done = true;
+      r2.approval = { requested: true, approved: true, evidence: null };
+      r2.sfStage = "Closed Won";
+      opp.audit.push({ at: iso(addDays(created, 30)), who: "DOA Approvers", what: "Approval to sign granted – contract signed, Salesforce Closed Won" });
+      opp.r3 = { kickoff: null, ack: false, pm: "", jobNumbers: [], jobLines: null, done: false };
+    }
+    if (idx >= 7) {
+      opp.r3 = { kickoff: { date: iso(addDays(created, 33)), attendees: [opp.owner, "Priya Raman", "Area Ops Leader", "Project Manager"], notes: "Scope, terms and as-sold hours walked through. Start date confirmed." }, ack: true, pm: "Ana Ruiz", jobNumbers: [`J-${48210 + i}`], jobLines: null, done: true };
+      opp.r4 = { plans: Object.fromEntries(R4_PLANS.map((p) => [p.id, { status: idx >= 8 ? "Done" : ["Done", "In progress", "Done", "To do", "In progress", "Done"][R4_PLANS.indexOf(p)], link: idx >= 8 || R4_PLANS.indexOf(p) % 2 === 0 ? `SharePoint › ${opp.id} › R4 › ${p.label}` : "" }])), done: idx >= 8 };
+      opp.audit.push({ at: iso(addDays(created, 34)), who: "Ana Ruiz", what: `R3 complete – job number J-${48210 + i} recorded, R4 planning opened` });
+    }
+    if (idx >= 8) opp.r5 = { date: null, attendees: [], items: [], done: false };
     if (stageRaw === "LOST") opp.audit.push({ at: iso(addDays(created, 12)), who: opp.owner, what: "Marked Lost – awarded to competitor" });
     return opp;
   });

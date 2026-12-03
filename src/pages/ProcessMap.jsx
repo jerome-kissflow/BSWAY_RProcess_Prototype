@@ -47,13 +47,14 @@ export function FlowDiagram({ o }) {
           })}
         </div>
       </div>
-      <div className="grid grid-cols-2 items-center gap-3 md:grid-cols-[1fr_auto_1fr_auto_1fr_auto_1fr_auto_1fr]">
+      <div className="grid grid-cols-2 items-center gap-3 md:grid-cols-[1fr_auto_1fr_auto_1fr_auto_1fr_auto_1fr_auto_1fr]">
         {[
           [Gavel, "R1 Gate", "DOA matrix approval to submit", "gate", 3],
-          [Handshake, "R2 · Contract", "Checklist, then approval to sign", "base", 4],
-          [Users, "R3 · Handover", "Commercial + Execution sign-off", "base", 5],
-          [ClipboardCheck, "R4 · Internal Kickoff", "Operations", "base", 6],
-          [Users, "R5 · Customer Kickoff", "Project Manager", "base", 7],
+          [Cloud, "Bid submitted", "SF: Proposal issued – waits for Negotiation", "info", 4],
+          [Handshake, "R2 · Approval to sign", "SF Negotiation · legal → risk → as-sold SoV → DOA", "gate", 5],
+          [Users, "R3 · Handover to Ops", "SF Closed Won · kickoff, PM, J&E job number", "base", 6],
+          [ClipboardCheck, "R4 · Ops Planning", "Plan tasks per team (MVP placeholder)", "base", 7],
+          [Users, "R5 · Customer Kickoff", "Kickoff + alignment items (placeholder)", "base", 8],
         ].map(([Icon, t, sub, tone, i], k, arr) => (
           <Fragment key={t}>
             <Node icon={Icon} title={t} sub={sub} tone={tone} state={st(i)} />
@@ -68,7 +69,9 @@ export function FlowDiagram({ o }) {
 export function OppFlow({ o }) {
   const gr = gateReadiness(o);
   const next = o.closed ? `Closed – ${o.closed}` : o.stage === "R0" ? `${o.owner} to complete R0` : o.stage === "AD" ? `Area Director to decide on ${flaggedOf(o).length} flagged answer(s)`
-    : o.stage === "R1" && !o.r1.teamsConfirmed ? "Bid owner to confirm the R1 teams" : o.stage === "R1" ? (gr.ready ? "CommOps to request the R1 Gate" : `${gr.required.length - gr.done.length} workstream(s) still open`) : o.stage === "R1G" ? "DOA approvers to approve bid submission" : "Next stage owner";
+    : o.stage === "R1" && !o.r1.teamsConfirmed ? "Bid owner to confirm the R1 teams" : o.stage === "R1" ? (gr.ready ? "CommOps to request the R1 Gate" : `${gr.required.length - gr.done.length} workstream(s) still open`) : o.stage === "R1G" ? "DOA approvers to approve bid submission" : o.stage === "SUB" ? "Waiting on the customer – R2 opens at Negotiation in Salesforce"
+    : o.stage === "R2" ? (o.r2?.approval.requested ? "DOA approvers to approve signing" : !o.r2?.legal.done ? "Legal to review the negotiated contract" : !o.r2.risk.done ? "P&L owner to accept the risks" : !o.r2.sov.done ? "Bid owner to conform the as-sold SoV" : "Request approval to sign")
+    : o.stage === "R3" ? "CommOps to complete the handover – kickoff, PM, J&E job number" : o.stage === "R4" ? "Teams to complete their operational plans" : o.stage === "R5" ? "PM to record the client kickoff" : "Next stage owner";
   return (
     <Card delay={4} title="Workflow" sub="Where this opportunity is, and who acts next" action={<Badge tone="gold">Next: {next}</Badge>}>
       <FlowDiagram o={o} />

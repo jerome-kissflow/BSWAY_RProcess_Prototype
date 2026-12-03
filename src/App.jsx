@@ -64,7 +64,7 @@ function Sidebar({ open, onClose }) {
           })}
         </nav>
         <div className="m-3 rounded-xl bg-white/5 p-3 text-[11px] leading-relaxed text-[#b9b0a6]">
-          Prototype with demo data. Decisions from design calls 1–3 and the 1 December workshop are built in.
+          Prototype with demo data. Decisions from design calls 1–3 and the 1–2 December workshops are built in.
         </div>
         <div className="flex items-center gap-2 border-t border-white/10 px-5 py-4">
           <span className="text-[11px] text-[#9c938a]">Powered by</span>

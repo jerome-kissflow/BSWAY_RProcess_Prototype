@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useState, useCallback } from "react";
-import { buildOpportunities, ROLES, ALL_QUESTIONS, APPROVER_MATRIX, STAGES, TODAY, daysFrom, rulesFor, WORKSTREAMS, makeFinancials } from "./data";
+import { buildOpportunities, ROLES, ALL_QUESTIONS, APPROVER_MATRIX, STAGES, TODAY, daysFrom, rulesFor, WORKSTREAMS, makeFinancials, newR2, fmtMoney } from "./data";
 
-const KEY = "bsw-rprocess-demo-v4";
+const KEY = "bsw-rprocess-demo-v5";
 const Ctx = createContext(null);
 const today = () => TODAY.toISOString().slice(0, 10);
 
@@ -107,10 +107,61 @@ export function StoreProvider({ children }) {
       return o;
     }),
     approveGate: (id) => update(id, (o) => {
+      o.stage = "SUB";
+      o.audit.push({ at: today(), who: role.person, what: "R1 Gate approved – bid submitted (Salesforce: Proposal issued)" });
+      notify("R1 Gate approved – bid can be submitted");
+      setOutcome({ kind: "gate", title: "Bid submission approved", sub: "DOA approval recorded. R2 opens when the opportunity reaches Negotiation in Salesforce.", opp: o.name });
+      return o;
+    }),
+    // Salesforce stage Negotiation → R2 (proposal issued alone does not trigger R2)
+    sfNegotiation: (id) => update(id, (o) => {
       o.stage = "R2";
-      o.audit.push({ at: today(), who: role.person, what: "R1 Gate approved – bid can be submitted" });
-      notify("R1 Gate approved – moving to R2");
-      setOutcome({ kind: "gate", title: "Bid submission approved", sub: "DOA approval recorded. The opportunity moves to R2 Contract Review.", opp: o.name });
+      o.r2 = newR2(o, o.name.length);
+      o.audit.push({ at: today(), who: "Salesforce", what: `Stage → Negotiation: R2 opened (contract value ${fmtMoney(o.r2.contractValue)})` });
+      notify("Negotiation in Salesforce – R2 opened");
+      return o;
+    }),
+    sfLost: (id) => update(id, (o) => {
+      o.closed = "Lost";
+      o.audit.push({ at: today(), who: "Salesforce", what: "Stage → Closed Lost: no R2" });
+      notify("Closed Lost in Salesforce", "bad");
+      return o;
+    }),
+    // generic save into r2 / r3 / r4 / r5 sections
+    saveStage: (id, key, patch, label, tone) => update(id, (o) => {
+      o[key] = typeof patch === "function" ? patch(structuredClone(o[key]), o) : { ...o[key], ...patch };
+      if (label) { o.audit.push({ at: today(), who: role.person, what: label }); notify(label, tone); }
+      return o;
+    }),
+    approveSign: (id) => update(id, (o) => {
+      o.r2.approval.approved = true;
+      o.r2.sfStage = "Closed Won";
+      o.stage = "R3";
+      o.r3 = { kickoff: null, ack: false, pm: "", jobNumbers: [], jobLines: null, done: false };
+      o.audit.push({ at: today(), who: role.person, what: "Approval to sign granted – contract signed" });
+      o.audit.push({ at: today(), who: "Salesforce", what: `Closed Won at ${fmtMoney(o.r2.contractValue)} – R3 handover opened` });
+      notify("Contract signed – Closed Won, R3 opened");
+      setOutcome({ kind: "gate", title: "Approved to sign", sub: "The contract is signed and the opportunity is Closed Won in Salesforce. CommOps now orchestrates the R3 handover to operations.", opp: o.name });
+      return o;
+    }),
+    completeR3: (id) => update(id, (o) => {
+      o.r3.done = true; o.stage = "R4";
+      o.r4 = o.r4 || { plans: {}, done: false };
+      o.audit.push({ at: today(), who: role.person, what: `R3 complete – job number(s) ${o.r3.jobNumbers.join(", ")} recorded, R4 planning tasks sent` });
+      notify("Handover complete – R4 planning tasks sent to the teams");
+      return o;
+    }),
+    completeR4: (id) => update(id, (o) => {
+      o.r4.done = true; o.stage = "R5";
+      o.r5 = o.r5 || { date: null, attendees: [], items: [], done: false };
+      o.audit.push({ at: today(), who: role.person, what: "R4 plans complete – site kickoff held, client kickoff next" });
+      notify("R4 complete – on to the client kickoff");
+      return o;
+    }),
+    completeR5: (id) => update(id, (o) => {
+      o.r5.done = true; o.closed = "Complete";
+      o.audit.push({ at: today(), who: role.person, what: "R5 client kickoff recorded – R-Process complete through R5" });
+      notify("Client kickoff recorded");
       return o;
     }),
     confirmTeams: (id, sel) => update(id, (o) => {

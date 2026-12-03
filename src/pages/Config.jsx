@@ -64,7 +64,7 @@ function Rulebook() {
 function Doa() {
   return (
     <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1fr_1fr]">
-      <Card title="Approval tiers by bid value" sub="The DOA matrix sits over the rulebook and decides who approves the R1 Gate">
+      <Card title="Approval tiers by bid value" sub="The DOA matrix sits over the rulebook. The same DOA approves the R1 Gate and the R2 approval to sign">
         <div className="space-y-2">
           {DOA_TIERS.map((t, i) => (
             <div key={t.tier} style={{ animationDelay: `${i * 60}ms` }} className="rise flex items-center gap-3 rounded-xl border border-line p-3">

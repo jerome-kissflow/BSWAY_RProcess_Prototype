@@ -11,9 +11,13 @@ import { R1Workstreams, BidPlan, Clarifications, doaFor } from "./R1";
 import { RiskRegister, DivisionOfResponsibility } from "./Register";
 import { ScheduleOfValues, FinancialSummary } from "./Finance";
 import { OppFlow } from "./ProcessMap";
+import { R2Contract, R3Handover, R4R5 } from "./Contract";
+import { STAGES } from "../data";
 
 function SalesforcePanel({ o }) {
   const [open, setOpen] = useState(false);
+  const { actions } = useStore();
+  const [pid, setPid] = useState(o.projectId || "");
   return (
     <div className="card mb-4">
       <button onClick={() => setOpen(!open)} className="flex w-full items-center gap-3 px-5 py-3 text-left">
@@ -36,9 +40,13 @@ function SalesforcePanel({ o }) {
           <Field label="Contract type" value={o.contractType} />
           <Field label="Funding type" value={o.fundingType} />
           <Field label="Job type" value={o.jobType} />
-          <Field label="Service lines" value={o.serviceLines.join(", ")} />
+          <Field label="Offerings" value={o.serviceLines.join(", ")} />
           <Field label="Win probability" value={o.winProb} />
           <Field label="Start date" value={fmtDate(o.startDate)} />
+          <Field label="SharePoint folder" value={<span className="font-mono text-xs text-info">SharePoint › {o.id}</span>} />
+          <div className="col-span-2"><div className="text-[11px] font-medium text-muted">Project ID <span className="text-[10px]">(placeholder – links several opportunities)</span></div>
+            <div className="mt-0.5 flex gap-1.5"><input value={pid} onChange={(e) => setPid(e.target.value.toUpperCase())} placeholder="e.g. PRJ-7300" className="h-7 w-32 rounded-md border border-line px-2 font-mono text-xs" />
+              {pid !== (o.projectId || "") && <button onClick={() => actions.saveRecord(o.id, "projectId", pid, `Project ID set to ${pid || "—"}`)} className="rounded-md bg-brand px-2 text-xs font-semibold text-white">Save</button>}</div></div>
         </div>
       )}
     </div>
@@ -190,6 +198,7 @@ export default function Opportunity() {
   const { opps } = useStore();
   const o = opps.find((x) => x.id === id);
   if (!o) return <div className="py-20 text-center text-muted">Opportunity not found. <Link className="text-brand" to="/opportunities">Back to list</Link></div>;
+  const si = STAGES.findIndex((x) => x.id === o.stage);
   const tabs = [
     { id: "overview", label: "Overview" },
     { id: "r0", label: "R0 Evaluation" },
@@ -201,9 +210,12 @@ export default function Opportunity() {
     { id: "risks", label: "Risk Register", tag: "New" },
     { id: "dor", label: "Responsibilities", tag: "New" },
     { id: "clarifications", label: "Clarifications" },
+    ...(si >= 4 ? [{ id: "r2", label: si === 4 ? "Bid out / R2" : "R2 Contract", tag: "New" }] : []),
+    ...(si >= 6 ? [{ id: "r3", label: "R3 Handover", tag: "New" }] : []),
+    ...(si >= 7 ? [{ id: "r45", label: "R4 / R5" }] : []),
     { id: "flow", label: "Workflow" },
   ];
-  const tab = tabParam || (o.stage === "R0" && !o.r0.submitted ? "r0" : o.stage === "AD" ? "approval" : "overview");
+  const tab = tabParam || (o.stage === "R0" && !o.r0.submitted ? "r0" : o.stage === "AD" ? "approval" : ["SUB", "R2"].includes(o.stage) ? "r2" : o.stage === "R3" ? "r3" : ["R4", "R5"].includes(o.stage) ? "r45" : "overview");
   const issues = dataCheck(o);
   const s = stageOf(o);
 
@@ -257,6 +269,9 @@ export default function Opportunity() {
         {tab === "dor" && <DivisionOfResponsibility o={o} />}
         {tab === "clarifications" && <Clarifications o={o} />}
         {tab === "flow" && <OppFlow o={o} />}
+        {tab === "r2" && <R2Contract key={o.stage} o={o} />}
+        {tab === "r3" && <R3Handover o={o} />}
+        {tab === "r45" && <R4R5 key={o.stage} o={o} />}
       </div>
     </>
   );
