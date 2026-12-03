@@ -62,16 +62,16 @@ function LeadershipDash() {
     <>
       <PageHeader title="Leadership overview" sub="Bid pipeline, stage-gate flow and approvals across all regions" />
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <KpiTile delay={0} icon={BriefcaseBusiness} label="Active R-Processes" value={open.length} sub={`${opps.length - open.length} closed this quarter · new per month`} series={MONTHLY.map((m) => m.created)} labels={months} delta="+48% since Jun" color={SERIES[0]} />
-        <KpiTile delay={1} icon={DollarSign} label="Open pipeline value" value={fmtMoney(open.reduce((a, o) => a + o.value, 0))} sub="R0 to R5 · evaluated value per month" series={MONTHLY.map((m) => Math.round(m.created * 6.1))} labels={months} fmt={(v) => `$${v}M`} delta="+12% vs Oct" color={SERIES[1]} />
-        <KpiTile delay={2} icon={Gauge} label="R0 Go rate (Nov)" value={`${Math.round((nov.go / (nov.go + nov.nogo)) * 100)}%`} sub="Bad bids now filtered at R0" series={MONTHLY.map((m) => Math.round((m.go / (m.go + m.nogo)) * 100))} labels={months} fmt={(v) => `${v}%`} delta="more No-Gos, earlier" good={false} color={SERIES[2]} />
-        <KpiTile delay={3} icon={Timer} label="Avg days to R1 gate" value={`${nov.cycle}`} sub="Was 14.2 in Jun" series={MONTHLY.map((m) => m.cycle)} labels={months} fmt={(v) => `${v} d`} delta="29% faster" color={SERIES[3]} />
+        <KpiTile delay={0} icon={BriefcaseBusiness} label="Active R-Processes" value={open.length} sub={`${opps.length - open.length} closed · since Jun`} series={MONTHLY.map((m) => m.created)} labels={months} delta="+48%" color={SERIES[0]} />
+        <KpiTile delay={1} icon={DollarSign} label="Open pipeline value" value={fmtMoney(open.reduce((a, o) => a + o.value, 0))} sub="R0 to R5 · vs Oct" series={MONTHLY.map((m) => Math.round(m.created * 6.1))} labels={months} fmt={(v) => `$${v}M`} delta="+12%" color={SERIES[1]} />
+        <KpiTile delay={2} icon={Gauge} label="R0 Go rate (Nov)" value={`${Math.round((nov.go / (nov.go + nov.nogo)) * 100)}%`} sub="More No-Gos, earlier, at R0" series={MONTHLY.map((m) => Math.round((m.go / (m.go + m.nogo)) * 100))} labels={months} fmt={(v) => `${v}%`} delta="−10 pts" good={false} color={SERIES[2]} />
+        <KpiTile delay={3} icon={Timer} label="Avg days to R1 gate" value={`${nov.cycle}`} sub="Faster – was 14.2 in Jun" series={MONTHLY.map((m) => m.cycle)} labels={months} fmt={(v) => `${v} d`} delta="−29%" color={SERIES[3]} />
       </div>
-      <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-3">
-        <Card delay={4} className="xl:col-span-2" title="Pipeline by stage" sub="Open value by stage – hover a segment, click to drill in">
+      <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-5">
+        <Card delay={4} className="xl:col-span-3" title="Pipeline by stage" sub="Open value by stage – hover a segment, click to drill in">
           <PipelineByStage data={byStage} />
         </Card>
-        <Card delay={5} title="Bid deadlines" sub="Next due across the portfolio" action={<Badge tone="warn">{pending} awaiting approval</Badge>}>
+        <Card delay={5} className="xl:col-span-2" title="Bid deadlines" sub="Next due across the portfolio" action={<Badge tone="warn">{pending} awaiting approval</Badge>}>
           <DeadlineTimeline items={timeline} onPick={(it) => nav(`/opportunity/${it.id}`)} />
         </Card>
       </div>

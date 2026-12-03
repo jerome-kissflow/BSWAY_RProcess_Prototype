@@ -262,7 +262,7 @@ function R2Summary({ o, onClose }) {
         <div className="text-sm text-muted">{o.customer} · {o.contractType} · {o.region}</div>
         <div className="mt-4 grid grid-cols-3 gap-3">
           {[["As-bid pro forma", asBid], ["As-sold pro forma", asSold], ["Delta", asSold - asBid]].map(([k, v], i) => (
-            <div key={k} className="rounded-xl bg-[#faf7f4] p-3"><div className="text-[11px] text-muted">{k}</div><div className={cx("text-lg font-bold", i === 2 ? (v < 0 ? "text-bad" : "text-ok") : "text-ink")}>{i === 2 && v >= 0 ? "+" : ""}{fmtMoney(Math.abs(v)) === "$0K" ? "$0" : (v < 0 ? "−" : "") + fmtMoney(Math.abs(v))}</div></div>
+            <div key={k} className="rounded-xl bg-[#faf7f4] p-3"><div className="text-[11px] text-muted">{k}</div><div className={cx("text-lg font-bold tabular-nums", i === 2 ? (v < 0 ? "text-bad" : "text-ok") : "text-ink")}>{i === 2 ? (v < 0 ? "−" : "+") : ""}{fmtM(Math.abs(v))}</div></div>
           ))}
         </div>
         <div className="mt-4 rounded-xl border border-line p-3"><Waterfall start={asBid} steps={off.map((x) => { const l = o.r2.sov.lines[x.id]; return { label: x.label, value: (l.won ? Number(l.amount) || 0 : 0) - x.amount }; })} fmt={fmtM} height={200} /></div>

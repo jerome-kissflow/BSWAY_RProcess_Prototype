@@ -57,14 +57,14 @@ export function KpiTile({ label, value, sub, series, labels, fmt, delta, good = 
   return (
     <div className="card lift rise relative overflow-hidden p-4" style={{ animationDelay: `${delay * 70}ms` }}>
       <div className="flex items-center gap-2 text-xs font-medium text-muted">{Icon && <Icon size={14} style={{ color }} />}{label}</div>
-      <div className="mt-1 flex items-end justify-between gap-3">
-        <div>
-          <div className="text-[28px] font-bold leading-none tracking-tight text-ink tabular-nums"><CountUp value={value} /></div>
-          {delta && <span className={cx("mt-2 inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[11px] font-semibold", good ? "bg-ok-soft text-ok" : "bg-bad-soft text-bad")}>{good ? "▲" : "▼"} {delta}</span>}
-        </div>
-        {series && <Spark data={series} labels={labels} fmt={fmt} color={color} />}
+      <div className="mt-1 flex items-end justify-between gap-2">
+        <div className="text-[28px] font-bold leading-none tracking-tight text-ink tabular-nums"><CountUp value={value} /></div>
+        {series && <Spark data={series} labels={labels} fmt={fmt} color={color} width={96} height={34} />}
       </div>
-      {sub && <div className="mt-2 text-xs text-muted">{sub}</div>}
+      <div className="mt-2.5 flex items-center gap-1.5 text-xs text-muted">
+        {delta && <span className={cx("shrink-0 whitespace-nowrap rounded-full px-1.5 py-0.5 text-[11px] font-semibold", good ? "bg-ok-soft text-ok" : "bg-bad-soft text-bad")}>{delta.startsWith("−") ? "▼" : "▲"} {delta.replace(/^[+−]/, "")}</span>}
+        {sub && <span className="truncate">{sub}</span>}
+      </div>
     </div>
   );
 }
