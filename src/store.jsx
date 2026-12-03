@@ -218,7 +218,6 @@ export function StoreProvider({ children }) {
     }),
     // AI agent / insight actions: logged on the record as done by the agent on behalf of the current user
     nudge: (id, what) => update(id, (o) => { o.audit.push({ at: today(), who: `AI agent for ${role.person}`, what }); return o; }),
-    agentAnswer: (id, qid, v, c) => update(id, (o) => { o.r0.answers[qid] = { v, c, ai: true }; return o; }),
     notify,
     saveBidPlan: (id, plan) => update(id, (o) => { o.r1.bidPlan = plan; notify("Bid Plan saved"); return o; }),
   };

@@ -20,14 +20,23 @@ export const FAQ = [
   { q: "What is checked in R2?", k: "r2 legal risk sov schedule values contract compare worse better", a: "R2 has three steps: **Legal** compares the contract with the bid (Same / Better / Worse per clause), **Risk** acceptance for anything worse, and the **as-sold Schedule of Values**, which must match the contract value. Then the same DOA approves signing." },
   { q: "What is R3?", k: "r3 handover operations kickoff project manager job number after win won", a: "R3 is the **handover to operations**. CommOps runs the internal kickoff, the project manager acknowledges, and job numbers are set up from the as-sold SoV (with a CSV for J&E)." },
   { q: "What is the difference between R4 and R5?", k: "r4 r5 planning client customer kickoff operational", a: "**R4** is operational planning – each team attaches its plan (labour, fleet, safety, logistics…). **R5** records the **client kickoff**: date, attendees and alignment items. Changes after signature are change orders." },
-  { q: "How are approvers chosen?", k: "approver doa matrix tier value delegate", a: "Approvers come from the **DOA matrix**: T4 Branch Manager up to $1M, T3 Area Manager/Director to $5M, T2 Area VP + finance leader to $20M, T1 President + finance director above that. Criteria such as lump sum over $25M or uncapped liability raise it to the Board." },
+  { q: "How are approvers chosen?", k: "approver doa matrix tier value delegate board lump sum uncapped liability", a: "Approvers come from the **DOA matrix**, and **R1 and R2 use the same DOA**. From the DOA document: lump sum / unit rate over $5M goes to the executive approvers; T&M from $20M has three levels; rental-only work has its own higher limits. Agreed on top: **lump sum over $25M and uncapped liability over $75M go to the Board**, with evidence on record. The value tiers shown in Configuration are illustrative." },
   { q: "Can an Area Director override a No-Go?", k: "override nogo area director reject", a: "Area Directors decide only on flagged **Win / Execute / Profit** answers. A flagged **Can We Bid It?** answer is a hard stop and can't be overridden." },
   { q: "Who is mandatory in R1?", k: "mandatory required locked estimating credit", a: "**Estimating** and **Credit** are mandatory on every bid and can't be removed. Other teams join by rulebook rule." },
   { q: "What is ERR?", k: "err equipment rental rate fleet balance", a: "ERR is the equipment rental rate – monthly rental revenue over fleet value. The SoV checks that rental, ERR and the fleet curve tie out (around 2.8% a month)." },
   { q: "Where are contracts signed?", k: "sign contract docusign salesforce closed won", a: "Signing happens after the R2 approval. Approval sets the opportunity to **Closed Won** in Salesforce and opens R3. Contract negotiation itself stays in Salesforce." },
   { q: "How is a new rule added to the rulebook?", k: "rulebook rule add configuration team join", a: "A rule is one row in **Configuration → Rulebook**: when it applies, which team joins, whether it blocks the gate, and guidance. It's configuration, not a development request." },
   { q: "What is a DOA split?", k: "split doa project id breach", a: "Splitting one job into smaller bids to stay under a DOA level is a **breach of DOA**. CommOps checks for it using the Salesforce project ID." },
-  { q: "What do the AI agents do?", k: "agent agents ai automate report task", a: "Agents read the R-Process data, write reports (CSV / PDF) and **propose** actions such as reminders or gate requests. Nothing changes until you approve, and every action goes to the audit trail." },
+  { q: "What do the AI agents do?", k: "agent agents ai automate report task", a: "Agents read the R-Process data, write reports (CSV / PDF) and **propose** actions such as reminders or gate requests. Nothing changes until you approve, and every action goes to the audit trail. They never answer R0 or decide an approval." },
+  { q: "Does AI answer R0?", k: "ai prefill pre-fill answer r0 automatic blank", a: "No. **R0 is answered by people** – every answer starts blank and the opportunity owner answers each question. Where a system holds real data (e.g. credit), it is shown to be confirmed, but the accountable person answers." },
+  { q: "What starts an R-Process?", k: "start trigger threshold 500k qualify salesforce manual entry contract update", a: "A qualifying **Salesforce opportunity** (usually over $500K; smaller jobs can be put through by ticking a box), or a **manual entry** for contract updates and renegotiations that have no opportunity. Bad data blocks the start – e.g. a project start date in the past." },
+  { q: "Is the Bid Plan mandatory?", k: "bid plan optional mandatory handover sales estimating", a: "No. The **Bid Plan is optional** – it is the sales → estimating handover, kept as guidance. It never blocks the R1 Gate." },
+  { q: "Can R0 be changed after Go?", k: "edit change r0 frozen after go retriage", a: "No. **R0 is frozen after Go** – no editing or re-triage. If the Area Director rejects, the opportunity is closed as No-Go; there is no send-back." },
+  { q: "How do offerings, opportunities and contracts relate?", k: "offering opportunity contract project partial award sum", a: "Many **offerings** sit on one **opportunity**; one opportunity becomes **one contract**. The DOA is based on the sum of all offerings. A partial award is handled in R2, which records which offerings were won." },
+  { q: "Where are documents kept?", k: "document repository sharepoint folder contract link", a: "In **SharePoint** – one folder per opportunity, created when the R-Process starts, with sub-folders by gate and team. Kissflow holds the links." },
+  { q: "What is in the MVP?", k: "mvp scope phase timeline pilot freeze build r6 r7", a: "The MVP covers **R0 to R3**, with light placeholders for R4 and R5. Design freeze is targeted for end of December, the first working build in January with weekly increments after that. R6 and R7 come later." },
+  { q: "How does Fleet answer in R1?", k: "fleet committed transfer re-rent buy position soft commit", a: "Fleet answers in **four positions: committed, transfer, re-rent or buy**, against the demand curve from the Schedule of Values. Shortfalls are resolved before the contract is signed." },
+  { q: "Are clarifications generated?", k: "clarification library generate proposal record", a: "No. The estimator writes clarifications into the proposal; Kissflow **records or attaches** what was sent. A clarifications library is not part of the MVP." },
   { q: "Is my data sent anywhere?", k: "privacy data sent server cloud browser local", a: "No. This assistant runs **in your browser**. It reads the same demo data you see and doesn't call a server. The optional on-device model also runs locally after a one-time download." },
 ];
 const DOCS = FAQ.map((f) => terms(`${f.q} ${f.k}`));
@@ -101,6 +110,16 @@ function brief(o) {
   };
 }
 
+function r0Said(o) {
+  const f = flagged(o);
+  if (!o.r0.submitted) return { text: `R0 for **${o.name}** hasn't been submitted yet – ${Object.keys(o.r0.answers).length} of 16 questions are answered.`, links: [{ label: "Open R0", to: `/opportunity/${o.id}/r0` }] };
+  const lines = f.map((q) => { const a = o.r0.answers[q.id]; const d = o.ad?.decisions?.[q.id]; return `• ${q.text} **${a.v}**${a.c ? ` – “${a.c}”` : ""}${d ? ` → Area Director: ${d.d}${d.c ? ` (“${d.c}”)` : ""}` : ""}`; });
+  return {
+    text: `R0 for **${o.name}** was submitted on ${fmtDate(o.r0.submitted)}; outcome **${o.r0.outcome}**. ${f.length ? `${f.length} of 16 answers were flagged:` : "All 16 answers were clear – nothing was flagged."}${f.length ? `\n${lines.join("\n")}` : ""}${o.ad ? `\nDecided by ${o.ad.by} on ${fmtDate(o.ad.at)}.` : ""}`,
+    links: [{ label: "Open R0", to: `/opportunity/${o.id}/r0` }],
+  };
+}
+
 const INTENTS = [
   { id: "help", test: (t) => /^(hi|hello|hey|help|what can you do|\?)\b/.test(t.trim()), run: (_, __, ctx) => ({
     text: `Hi ${ctx.role.person.split(" ")[0]} – I can look up R-Process data and answer process questions. Try:`,
@@ -110,8 +129,8 @@ const INTENTS = [
     return { text: "R0 approvers by area:", table: { columns: [{ key: "area", label: "Area" }, { key: "approver", label: "Approver" }, { key: "level", label: "Level" }, { key: "delegate", label: "Delegate" }], rows: APPROVER_MATRIX } };
   } },
   { id: "doa", test: (t, e) => /\bdoa\b|tier|approval limit|who approves .*\$|\$\d/.test(t) || (e.amount && /approv/.test(t)), run: (t, e) => {
-    if (e.amount) { const tier = DOA_TIERS.find((d) => e.amount >= d.min && (d.max === null || e.amount < d.max)); return { text: `A **${fmtMoney(e.amount)}** bid is DOA tier **${tier.tier}** – approved by **${tier.role}**. Contract terms (e.g. lump sum over $25M, uncapped liability) can raise it.`, links: [{ label: "DOA matrix", to: "/config" }] }; }
-    return { text: "DOA tiers on bid / contract value:", table: { columns: [{ key: "tier", label: "Tier" }, { key: "role", label: "Approver" }, { key: "range", label: "Value" }], rows: DOA_TIERS.map((d) => ({ tier: d.tier, role: d.role, range: d.max ? `${fmtMoney(d.min || 0)} – ${fmtMoney(d.max)}` : `over ${fmtMoney(d.min)}` })) }, links: [{ label: "DOA matrix", to: "/config" }] };
+    if (e.amount) { const tier = DOA_TIERS.find((d) => e.amount >= d.min && (d.max === null || e.amount < d.max)); return { text: `A **${fmtMoney(e.amount)}** bid is DOA tier **${tier.tier}** – approved by **${tier.role}** on the illustrative value tiers. The agreed DOA criteria apply on top: lump sum / unit rate over $5M goes to the executive approvers, T&M from $20M has three levels, and lump sum over $25M or uncapped liability over $75M goes to the Board. R1 and R2 use the same DOA.`, links: [{ label: "DOA matrix", to: "/config" }] }; }
+    return { text: "Illustrative DOA tiers on bid / contract value (R1 and R2 use the same DOA; lump sum over $25M and uncapped liability over $75M go to the Board):", table: { columns: [{ key: "tier", label: "Tier" }, { key: "role", label: "Approver" }, { key: "range", label: "Value" }], rows: DOA_TIERS.map((d) => ({ tier: d.tier, role: d.role, range: d.max ? `${fmtMoney(d.min || 0)} – ${fmtMoney(d.max)}` : `over ${fmtMoney(d.min)}` })) }, links: [{ label: "DOA matrix", to: "/config" }] };
   } },
   { id: "nogo", test: (t) => /why .*(stop|no-?go)|no-?go reason|reasons?/.test(t), run: () => ({
     text: `Top No-Go reasons over the last 6 months – **${NOGO_BREAKDOWN[0].reason}** leads:`,
@@ -170,6 +189,7 @@ export function answer(text, ctx) {
   const e = entities(text, ctx);
   const faq = searchFAQ(text);
   const conceptual = /^(what is|what's|whats|what does|what happens|how (do|does|is|are|can)|why|when|can |is |where)/.test(t.trim());
+  if (e.opp && /\br0\b|flag|evaluation/.test(t) && /say|said|answer|flag|comment|outcome|result/.test(t)) return { ...r0Said(e.opp), source: "data" };
   // A named opportunity with no other intent → a status brief
   if (e.opp && (/status|brief|tell me|about|where is|details|summary|how is/.test(t) || !DATA_HINT.test(t))) return { ...brief(e.opp), source: "data" };
   if (conceptual && faq[0].score > 0.3 && !e.opp && !(e.region && /who/.test(t))) return { text: faq[0].f.a, source: "faq", chips: faq.slice(1, 3).filter((x) => x.score > 0.12).map((x) => x.f.q) };

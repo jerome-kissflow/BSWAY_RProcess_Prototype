@@ -89,11 +89,18 @@ function sales(opps, role) {
   if (r0.length) {
     const o = r0[0];
     const gaps = 16 - Object.keys(o.r0.answers).length;
-    out.push({
+    // Data-quality gate: R0 can't start while the Salesforce start date is in the past
+    if (daysFrom(o.startDate) < 0) out.push({
+      id: "s-dq", tone: "bad", kind: "Data", metric: "Blocked",
+      title: `${o.name}: fix the start date in Salesforce`,
+      detail: `The project start date (${o.startDate}) is in the past, so R0 can't start. Correct the opportunity in Salesforce and the R-Process unlocks.`,
+      actions: [{ label: "Open record", primary: true, run: ({ nav }) => nav(`/opportunity/${o.id}`) }],
+    });
+    else out.push({
       id: "s-r0", tone: "warn", kind: "Action", metric: `${gaps}`,
       title: `${o.name}: ${gaps} R0 answers still open`,
-      detail: `The R0 prep agent can suggest answers from Salesforce and past bids for ${o.customer}. You confirm each one before submitting.`,
-      actions: [{ label: "Suggest answers", primary: true, run: ({ nav }) => nav("/agents?run=r0-prep") }, { label: "Open R0", run: ({ nav }) => nav(`/opportunity/${o.id}/r0`) }],
+      detail: `All 16 answers start blank and are yours to give. The R0 fact pack gathers what Salesforce and Credit already hold for ${o.customer}.`,
+      actions: [{ label: "Start R0", primary: true, run: ({ nav }) => nav(`/opportunity/${o.id}/r0`) }, { label: "Get the fact pack", run: ({ nav }) => nav("/agents?run=r0-prep") }],
     });
   }
   const soon = [...mine].filter((o) => ["R0", "AD", "R1"].includes(o.stage)).sort((a, b) => daysFrom(a.bidDue) - daysFrom(b.bidDue))[0];
@@ -115,8 +122,8 @@ function sales(opps, role) {
   }
   out.push({
     id: "s-win", tone: "ok", kind: "Tip", metric: "2 min",
-    title: "Answer R0 early – it saves estimating time",
-    detail: "Bids where R0 was done in the first 3 days reached the R1 Gate 4 days sooner on average.",
+    title: "R0 takes about 2 minutes",
+    detail: "16 Yes/No questions. A flagged “Can we bid it?” answer stops the bid before any estimating time is spent; other flags go to the Area Director.",
     actions: [{ label: "How R0 works", primary: true, run: ({ ask }) => ask("What is R0?") }],
   });
   return out;
@@ -128,13 +135,13 @@ function areaDirector(opps, role) {
   const out = [];
   queue.forEach((o) => {
     const f = flagged(o);
-    const profit = f.filter((q) => q.section === "profit").length;
-    const rec = f.some((q) => q.id === "q11") ? "Check AR with Credit first" : profit >= f.length / 2 ? "Approve with a pricing note" : "Approve with a staffing note";
+    const secs = [...new Set(f.map((q) => ({ win: "Win", exec: "Execute", profit: "Profit" }[q.section])))];
+    const ar = f.some((q) => q.id === "q11");
     out.push({
-      id: `ad-${o.id}`, tone: "warn", kind: "Recommendation", metric: `${f.length} flags`,
-      title: `${rec} – ${o.name}`,
-      detail: `${fmtMoney(o.value)} · ${o.customer}. Flags: ${f.map((q) => q.text.replace(/\?$/, "")).slice(0, 2).join("; ")}${f.length > 2 ? "…" : ""}.`,
-      actions: [{ label: "Review & decide", primary: true, run: ({ nav }) => nav(`/opportunity/${o.id}/approval`) }, { label: "Brief me", run: ({ ask }) => ask(`Status of ${o.name}`) }],
+      id: `ad-${o.id}`, tone: "warn", kind: "Approval", metric: `${f.length} flags`,
+      title: `${o.name} – decide on ${secs.join(" and ")} flags`,
+      detail: `${fmtMoney(o.value)} · ${o.customer}. ${f.map((q) => q.text.replace(/\?$/, "")).slice(0, 2).join("; ")}${f.length > 2 ? "…" : ""}. ${ar ? "Past-due AR is flagged – confirm with Credit. " : ""}Approve or reject each line with a comment.`,
+      actions: [{ label: "Review & decide", primary: true, run: ({ nav }) => nav(`/opportunity/${o.id}/approval`) }, { label: "What did R0 say?", run: ({ ask }) => ask(`What did R0 say about ${o.name}?`) }],
     });
   });
   const all = opps.filter((o) => (o.stage === "AD" && !o.closed) || o.ad).flatMap((o) => flagged(o));

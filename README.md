@@ -33,7 +33,7 @@ All people, customers and figures are **fictional demo data**. Changes you make 
 
 ## AI layer (runs in the browser)
 - **AI insights** at the top of every persona's dashboard – risks, trends and next actions worked out from the live demo data. Each card can act: nudge owners, request the R1 Gate, chase teams, open a record or ask the assistant.
-- **AI agents** (top nav → AI Agents) – two or three per persona (pipeline report, deal risk scanner, gate chaser, data quality, R0 prep, approval brief, decision log, task triage, workload). An agent shows its steps, writes a report (CSV / PDF) and proposes actions that run only after approval; every action goes to the record's audit trail.
+- **AI agents** (top nav → AI Agents) – two or three per persona (pipeline report, deal risk scanner, gate chaser, data quality, R0 fact pack, approval brief, decision log, task triage, workload). An agent shows its steps, writes a report (CSV / PDF) and proposes actions that run only after approval; every action goes to the record's audit trail. Agents never answer R0 or decide an approval – those stay with the named person, as agreed in the design sessions.
 - **Assistant** (Ask AI button, ⌘/Ctrl J) – looks up bids, deadlines, approvals, tasks and pipeline, and answers process FAQs. A lookup engine handles intents and entities; a small on-device language model (MiniLM, ~23 MB, loaded once from the CDN) maps reworded questions onto them, so answers always come from the data or the FAQ.
 - **Every chart opens full screen** – filter by region, stage, owner, offering, month range and more; the chart and data table follow the filters; download the filtered data as CSV or the chart plus data as PDF.
 

@@ -419,8 +419,8 @@ export function Clarifications({ o }) {
   const ro = !["sales", "commops", "team"].includes(roleId) || !!o.closed;
   return (
     <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1fr_300px]">
-      <Card delay={6} title="Clarifications recorded with the proposal" sub={`Library items suggested from: ${o.contractType} · ${o.serviceLines.join(", ")} · ${o.months} months`}
-        action={<Badge tone="gold"><Sparkles size={11} /> Suggested</Badge>}>
+      <Card delay={6} title="Clarifications recorded with the proposal" sub="The estimator writes clarifications into the proposal. Kissflow records what was sent – tick the standard terms that were included."
+        action={<Badge tone="muted">Record only</Badge>}>
         <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-dashed border-line bg-[#faf7f4] p-3">
           <Paperclip size={16} className="text-muted" />
           <div className="flex-1 text-sm">{file ? <><b className="text-ink">{file}</b> <span className="text-muted">· as sent with the proposal</span></> : <span className="text-muted">Attach the clarifications that went out with the proposal</span>}</div>
@@ -434,7 +434,7 @@ export function Clarifications({ o }) {
                 <div className="text-sm text-ink">{c.text}</div>
                 <div className="mt-1 text-xs text-muted">{c.id} · {c.group}</div>
               </div>
-              {c.rule === "mandatory" ? <Badge tone="brand"><Lock size={10} /> Mandatory</Badge> : <Badge tone="muted">Suggested</Badge>}
+              {c.rule === "mandatory" ? <Badge tone="brand"><Lock size={10} /> Mandatory</Badge> : <Badge tone="muted">Standard</Badge>}
             </div>
           ))}
           {own.map((t, i) => (

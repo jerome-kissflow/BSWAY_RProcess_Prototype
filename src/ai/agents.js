@@ -50,17 +50,19 @@ export const AGENTS = [
       const { open } = portfolio(opps);
       const legal = open.filter((o) => worseHighRisk(o).length);
       const ar = open.filter((o) => o.r0.answers.q11?.v === "Yes");
-      const big = open.filter((o) => o.value >= 20e6 && ["R1", "R1G"].includes(o.stage));
-      const rows = [...legal.map((o) => oppLine(o, `Worse: ${worseHighRisk(o).join(", ")}`)), ...ar.map((o) => oppLine(o, "Past-due AR flagged at R0")), ...big.map((o) => oppLine(o, "T1 DOA – President + finance director"))];
+      const preSign = ["R0", "AD", "R1", "R1G", "SUB", "R2"];
+      const doaNote = (o) => (o.contractType === "Lump Sum" && o.value > 25e6 ? "Lump sum over $25M – Board approval, evidence on record" : o.contractType === "T&M" && o.value >= 20e6 ? "T&M from $20M – three approval levels" : null);
+      const big = open.filter((o) => preSign.includes(o.stage) && doaNote(o));
+      const rows = [...legal.map((o) => oppLine(o, `Worse: ${worseHighRisk(o).join(", ")}`)), ...ar.map((o) => oppLine(o, "Past-due AR flagged at R0")), ...big.map((o) => oppLine(o, doaNote(o)))];
       return {
-        steps: ["Checked R2 legal comparisons for high-risk clauses", "Checked R0 credit and AR answers", "Matched bid values to DOA tiers", "Ranked the risks"],
+        steps: ["Checked R2 legal comparisons for high-risk clauses", "Checked R0 credit and AR answers", "Matched contract type and value to the DOA criteria", "Ranked the risks"],
         report: {
           title: "Deal risk scan",
           summary: `${rows.length} risk${rows.length === 1 ? "" : "s"} found across ${new Set(rows.map((r) => r.id)).size} opportunities.`,
           sections: [
             { heading: "Contract terms (R2)", bullets: legal.length ? legal.map((o) => `${o.name}: ${worseHighRisk(o).join(", ")} worse than standard – CommOps sign-off needed`) : ["No high-risk clauses moved against us."] },
             { heading: "Credit", bullets: ar.length ? ar.map((o) => `${o.name}: past-due AR flagged by the owner`) : ["No past-due AR flagged."] },
-            { heading: "Large bids", bullets: big.length ? big.map((o) => `${o.name}: ${fmtMoney(o.value)} – T1 approvers`) : ["No T1 bids in R1."] },
+            { heading: "Approval level (same DOA at R1 and R2)", bullets: big.length ? big.map((o) => `${o.name}: ${fmtMoney(o.value)} ${o.contractType} – ${doaNote(o)}`) : ["No bids at Board or three-level approval."] },
           ],
           columns: OPP_COLS, rows,
         },
@@ -126,27 +128,28 @@ export const AGENTS = [
   },
   // ---------------- Sales
   {
-    id: "r0-prep", roles: ["sales"], name: "R0 prep assistant", icon: "ListChecks",
-    tagline: "Suggests R0 answers from Salesforce and past bids for the same customer. You confirm before submitting.",
+    id: "r0-prep", roles: ["sales"], name: "R0 fact pack", icon: "ListChecks",
+    tagline: "Gathers what Salesforce and Credit already hold for each R0 section. It never answers for you – every R0 answer starts blank and stays yours.",
     schedule: "When an R-Process is created",
     run({ opps, role }) {
       const mine = opps.filter((o) => o.owner === role.person && o.stage === "R0" && !o.closed && !o.r0.submitted);
-      const sugg = mine.flatMap((o) => ALL_QUESTIONS.filter((q) => !o.r0.answers[q.id]).map((q) => {
-        const flag = (q.id === "q11" && o.customer.length % 3 === 0) || (q.id === "q6" && o.months > 20);
-        const v = flag ? q.flag : q.flag === "Yes" ? "No" : "Yes";
-        const why = { q1: "Estimating capacity shows availability in the next 2 weeks", q2: `${daysFrom(o.bidDue)} days to the bid due date`, q10: `${o.customer} has an approved credit line`, q11: flag ? "Finance shows an invoice over 60 days" : "No past-due invoices in Finance", q6: flag ? `${o.months}-month duration with no firm milestones` : "Start date and duration set in Salesforce" }[q.id] || "Based on past bids for this customer";
-        return { o, q, v, why };
-      }));
+      const facts = mine.flatMap((o) => [
+        { o, section: "Can We Bid It?", fact: `Bid due ${fmtDate(o.bidDue)} (${daysFrom(o.bidDue)} days). Estimator on record: ${o.estimator}.`, source: "Salesforce" },
+        { o, section: "Can We Win It?", fact: `Win probability ${o.winProb}. ${o.contractType} contract, ${o.fundingType} funding.`, source: "Salesforce" },
+        { o, section: "Can We Execute It?", fact: `Service lines: ${o.serviceLines.join(", ")}. ${o.branch}, ${o.region}. ${o.months} months.`, source: "Salesforce" },
+        { o, section: "Can We Profit From It?", fact: `${o.customer}: existing customer with a credit line on file. Past-due AR to be confirmed.`, source: "Credit (Snowflake) – confirm" },
+        ...(daysFrom(o.startDate) < 0 ? [{ o, section: "Data check", fact: `Project start date ${fmtDate(o.startDate)} is in the past – fix Salesforce before R0 can start.`, source: "Salesforce" }] : []),
+      ]);
       return {
-        steps: [`Found ${mine.length} R0 evaluation${mine.length === 1 ? "" : "s"} to complete`, "Read Salesforce fields and past bids", "Checked credit and AR", `Drafted ${sugg.length} suggested answers`],
+        steps: [`Found ${mine.length} R0 evaluation${mine.length === 1 ? "" : "s"} to complete`, "Read the Salesforce opportunity fields", "Looked up credit and AR", "Put the facts next to each R0 section – no answers filled in"],
         report: {
-          title: "Suggested R0 answers",
-          summary: sugg.length ? `${sugg.length} answers suggested. ${sugg.filter((s) => s.v === s.q.flag).length} would be flagged for the Area Director.` : "Nothing to suggest – your R0s are complete.",
-          sections: mine.map((o) => ({ heading: o.name, bullets: sugg.filter((s) => s.o === o).map((s) => `${s.q.text} → ${s.v}${s.v === s.q.flag ? " (flag)" : ""}. ${s.why}.`) })),
-          columns: [{ key: "opp", label: "Opportunity" }, { key: "q", label: "Question" }, { key: "v", label: "Suggested" }, { key: "why", label: "Why" }],
-          rows: sugg.map((s) => ({ opp: s.o.name, q: s.q.text, v: s.v, why: s.why })),
+          title: "R0 fact pack",
+          summary: mine.length ? `${facts.length} facts gathered for ${mine.length} evaluation${mine.length === 1 ? "" : "s"}. No answers were filled in – R0 is answered by the opportunity owner.` : "Nothing to gather – your R0s are complete.",
+          sections: mine.map((o) => ({ heading: o.name, bullets: facts.filter((f) => f.o === o).map((f) => `${f.section} ${f.fact} (${f.source})`) })),
+          columns: [{ key: "opp", label: "Opportunity" }, { key: "section", label: "R0 section" }, { key: "fact", label: "What the systems hold" }, { key: "source", label: "Source" }],
+          rows: facts.map((f) => ({ opp: f.o.name, section: f.section, fact: f.fact, source: f.source })),
         },
-        proposals: mine.map((o) => { const l = sugg.filter((s) => s.o === o); return { id: o.id, label: `Pre-fill ${l.length} answers`, detail: `${o.name} – marked as AI-suggested until you confirm`, apply: (a) => l.forEach((s) => a.agentAnswer(o.id, s.q.id, s.v, `AI suggestion: ${s.why}`)) }; }).filter((p) => !p.label.startsWith("Pre-fill 0")),
+        proposals: [],
       };
     },
   },
@@ -176,25 +179,26 @@ export const AGENTS = [
   // ---------------- Area Director
   {
     id: "approval-brief", roles: ["ad"], name: "Approval brief", icon: "Gavel",
-    tagline: "Summarises each R0 escalation with the flags, context and a recommended decision.",
+    tagline: "Summarises each R0 escalation: the flagged answers, the owner's comments and points to check. The decision and the comment on each line stay with you.",
     schedule: "When an escalation arrives",
     run({ opps }) {
       const q = opps.filter((o) => o.stage === "AD" && !o.closed);
-      const recs = q.map((o) => {
+      const briefs = q.map((o) => {
         const f = flagged(o);
         const ar = f.some((x) => x.id === "q11");
-        return { o, f, rec: ar ? "Hold – confirm AR with Credit" : "Approve with mitigation", note: ar ? "Past-due AR needs Credit's view first." : `${f.length} flag(s), mostly ${R0_SECTIONS.find((s) => s.id === f[0]?.section)?.title || "—"}. Mitigate through pricing and staffing.` };
+        const secs = [...new Set(f.map((x) => R0_SECTIONS.find((s) => s.id === x.section).title))];
+        return { o, f, ar, secs, check: ar ? "Confirm past-due AR with Credit" : "Mitigation comment needed on each line" };
       });
       return {
-        steps: [`Found ${q.length} escalation${q.length === 1 ? "" : "s"} in your queue`, "Read each flagged answer and comment", "Checked customer credit and past decisions", "Drafted recommendations"],
+        steps: [`Found ${q.length} escalation${q.length === 1 ? "" : "s"} in your queue`, "Read each flagged answer and the owner's comment", "Checked customer credit and past decisions", "Listed the points to check"],
         report: {
           title: "Approval brief",
-          summary: `${q.length} decision${q.length === 1 ? "" : "s"} waiting. ${recs.filter((r) => r.rec.startsWith("Approve")).length} look safe to approve with a mitigation note.`,
-          sections: recs.map((r) => ({ heading: `${r.o.name} · ${fmtMoney(r.o.value)} · ${r.rec}`, bullets: [...r.f.map((x) => `${x.text} → ${r.o.r0.answers[x.id].v}${r.o.r0.answers[x.id].c ? ` – “${r.o.r0.answers[x.id].c}”` : ""}`), r.note] })),
-          columns: [{ key: "opp", label: "Opportunity" }, { key: "value", label: "Value" }, { key: "flags", label: "Flags", num: true }, { key: "rec", label: "Recommendation" }],
-          rows: recs.map((r) => ({ opp: r.o.name, value: M(r.o.value), flags: r.f.length, rec: r.rec })),
+          summary: `${q.length} escalation${q.length === 1 ? "" : "s"} waiting. Each flagged line needs your approve / reject and a comment.`,
+          sections: briefs.map((r) => ({ heading: `${r.o.name} · ${fmtMoney(r.o.value)} · ${r.secs.join(", ")}`, bullets: [...r.f.map((x) => `${x.text} → ${r.o.r0.answers[x.id].v}${r.o.r0.answers[x.id].c ? ` – “${r.o.r0.answers[x.id].c}”` : ""}`), `Point to check: ${r.check}.`] })),
+          columns: [{ key: "opp", label: "Opportunity" }, { key: "value", label: "Value" }, { key: "flags", label: "Flags", num: true }, { key: "check", label: "Point to check" }],
+          rows: briefs.map((r) => ({ opp: r.o.name, value: M(r.o.value), flags: r.f.length, check: r.check })),
         },
-        proposals: recs.filter((r) => r.rec.startsWith("Hold")).map((r) => ({ id: r.o.id, label: "Ask Credit about AR", detail: r.o.name, apply: (a) => a.nudge(r.o.id, "Approval brief: Credit asked to confirm past-due AR before the decision") })),
+        proposals: briefs.filter((r) => r.ar).map((r) => ({ id: r.o.id, label: "Ask Credit about AR", detail: r.o.name, apply: (a) => a.nudge(r.o.id, "Approval brief: Credit asked to confirm past-due AR before the decision") })),
       };
     },
   },
