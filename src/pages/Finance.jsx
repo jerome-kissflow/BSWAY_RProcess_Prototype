@@ -2,6 +2,7 @@ import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianG
 import { FlaskConical, Users, Truck, Scale, TrendingUp, Wallet, CheckCircle2, AlertTriangle } from "lucide-react";
 import { curve, cashflow, fmtMoney, fmtPct } from "../data";
 import { Badge, Card, Stat, cx } from "../components/ui";
+import { Bullet } from "../components/viz";
 
 const PALETTE = ["#7d292b", "#eaa22e", "#d2873a", "#3a3330", "#2f6fde", "#1f8a4c"];
 const axis = { fontSize: 11, fill: "#8a827b" };
@@ -175,17 +176,10 @@ export function FinancialSummary({ o }) {
           </table>
         </Card>
         <Card delay={8} className="xl:col-span-2" title="KPIs vs branch AOP" sub={`${o.branch} targets`}>
-          <div className="space-y-3">
-            {[...f.kpis, { k: "DSO (days)", contract: f.dso, target: f.dsoTarget, days: true }].map((k) => {
-              const good = k.days ? k.contract <= k.target : k.contract >= k.target;
-              return (
-                <div key={k.k} className="flex items-center gap-3 rounded-lg border border-line p-3">
-                  {good ? <CheckCircle2 size={17} className="text-ok" /> : <AlertTriangle size={17} className="text-warn" />}
-                  <div className="flex-1 text-sm font-semibold text-ink">{k.k}</div>
-                  <div className="text-right text-sm"><div className="font-bold text-ink">{k.days ? k.contract : fmtPct(k.contract)}</div><div className="text-[11px] text-muted">target {k.days ? k.target : fmtPct(k.target)}</div></div>
-                </div>
-              );
-            })}
+          <div className="space-y-5">
+            {[...f.kpis, { k: "DSO (days)", contract: f.dso, target: f.dsoTarget, days: true }].map((k) => (
+              <Bullet key={k.k} label={k.k} value={k.contract} target={k.target} lowerIsBetter={k.days} fmt={k.days ? (v) => `${Math.round(v)} d` : fmtPct} />
+            ))}
           </div>
           <p className="mt-3 text-xs text-muted">Variances are shown to approvers, not blocked.</p>
         </Card>

@@ -81,3 +81,12 @@ body {
   aside, header, .no-print { display: none !important; }
   main { padding: 0 !important; }
 }
+
+/* data-viz motion */
+@keyframes growX { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes growY { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes drawLine { from { stroke-dashoffset: 400; } to { stroke-dashoffset: 0; } }
+.grow-x { transform-origin: left center; animation: growX .8s cubic-bezier(.2,.8,.2,1) both; }
+.grow-y { transform-box: fill-box; transform-origin: bottom; animation: growY .7s cubic-bezier(.2,.8,.2,1) both; }
+.draw { stroke-dasharray: 400; animation: drawLine 1.1s ease-out both; }
+@media (prefers-reduced-motion: reduce) { .grow-x, .grow-y, .draw { animation: none; stroke-dasharray: none; } }

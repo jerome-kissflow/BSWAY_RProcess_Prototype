@@ -4,6 +4,7 @@ import { BriefcaseBusiness, DollarSign, ShieldCheck, Timer, CalendarClock, Check
 import { useStore, stageOf, flaggedOf, dataCheck, gateReadiness } from "../store";
 import { STAGES, MONTHLY, NOGO_BREAKDOWN, WORKSTREAMS, fmtMoney, fmtDate, daysFrom, APPROVER_MATRIX } from "../data";
 import { Card, Stat, Badge, PageHeader, Avatar, Button, cx } from "../components/ui";
+import { KpiTile, StageFlow, Treemap, Waffle, DeadlineTimeline, Ring, SERIES, STATUS } from "../components/viz";
 
 const C = { brand: "#7d292b", gold: "#eaa22e", amber: "#d2873a", ink: "#3a3330", info: "#2f6fde", ok: "#1f8a4c", line: "#ebe6e1", muted: "#8a827b" };
 const axis = { fontSize: 11, fill: C.muted };
@@ -44,19 +45,8 @@ function DueList({ list }) {
 }
 
 function PipelineByStage({ data }) {
-  return (
-    <ResponsiveContainer width="100%" height={260}>
-      <BarChart data={data} margin={{ left: -10, right: 8 }}>
-        <CartesianGrid vertical={false} stroke={C.line} />
-        <XAxis dataKey="stage" tick={axis} axisLine={false} tickLine={false} />
-        <YAxis tick={axis} axisLine={false} tickLine={false} tickFormatter={(v) => `$${v}M`} />
-        <Tooltip {...tip} formatter={(v, n, p) => [`$${v.toFixed(1)}M · ${p.payload.count} opps`, p.payload.label]} />
-        <Bar animationDuration={900} animationEasing="ease-out" dataKey="value" radius={[6, 6, 0, 0]} maxBarSize={44}>
-          {data.map((d, i) => <Cell key={i} fill={i === 1 || i === 3 ? C.gold : C.brand} />)}
-        </Bar>
-      </BarChart>
-    </ResponsiveContainer>
-  );
+  const nav = useNavigate();
+  return <StageFlow data={data} onPick={() => nav("/opportunities")} />;
 }
 
 function LeadershipDash() {
@@ -64,22 +54,25 @@ function LeadershipDash() {
   const due = [...open].filter((o) => ["R0", "AD", "R1", "R1G"].includes(o.stage)).sort((a, b) => daysFrom(a.bidDue) - daysFrom(b.bidDue)).slice(0, 6);
   const pending = open.filter((o) => o.stage === "AD" || o.stage === "R1G").length;
   const nov = MONTHLY[MONTHLY.length - 1];
-  const outcome = [{ name: "Go", value: nov.go, color: C.ok }, { name: "No-Go", value: nov.nogo, color: C.brand }, { name: "Pending", value: nov.created - nov.go - nov.nogo, color: C.gold }];
+  const outcome = [{ name: "Go", value: nov.go, color: SERIES[3] }, { name: "No-Go", value: nov.nogo, color: SERIES[0] }, { name: "Pending", value: nov.created - nov.go - nov.nogo, color: "#cfc6be" }];
+  const months = MONTHLY.map((m) => m.m);
+  const nav = useNavigate();
+  const timeline = due.map((o) => ({ id: o.id, name: o.name, short: o.name.split(" ")[0], sub: `${o.customer} · ${fmtMoney(o.value)}`, days: daysFrom(o.bidDue) }));
   return (
     <>
       <PageHeader title="Leadership overview" sub="Bid pipeline, stage-gate flow and approvals across all regions" />
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat delay={0} icon={BriefcaseBusiness} label="Active R-Processes" value={open.length} sub={`${opps.length - open.length} closed this quarter`} />
-        <Stat delay={1} icon={DollarSign} tone="gold" label="Open pipeline value" value={fmtMoney(open.reduce((a, o) => a + o.value, 0))} sub="R0 to R5" />
-        <Stat delay={2} icon={Gauge} tone="ok" label="R0 Go rate (Nov)" value={`${Math.round((nov.go / (nov.go + nov.nogo)) * 100)}%`} sub="Target 80% – bad bids now filtered" />
-        <Stat delay={3} icon={Timer} tone="info" label="Avg days to R1 gate" value={`${nov.cycle}`} sub="Was 14.2 in Jun" trend="  ▼ 29%" />
+        <KpiTile delay={0} icon={BriefcaseBusiness} label="Active R-Processes" value={open.length} sub={`${opps.length - open.length} closed this quarter · new per month`} series={MONTHLY.map((m) => m.created)} labels={months} delta="+48% since Jun" color={SERIES[0]} />
+        <KpiTile delay={1} icon={DollarSign} label="Open pipeline value" value={fmtMoney(open.reduce((a, o) => a + o.value, 0))} sub="R0 to R5 · evaluated value per month" series={MONTHLY.map((m) => Math.round(m.created * 6.1))} labels={months} fmt={(v) => `$${v}M`} delta="+12% vs Oct" color={SERIES[1]} />
+        <KpiTile delay={2} icon={Gauge} label="R0 Go rate (Nov)" value={`${Math.round((nov.go / (nov.go + nov.nogo)) * 100)}%`} sub="Bad bids now filtered at R0" series={MONTHLY.map((m) => Math.round((m.go / (m.go + m.nogo)) * 100))} labels={months} fmt={(v) => `${v}%`} delta="more No-Gos, earlier" good={false} color={SERIES[2]} />
+        <KpiTile delay={3} icon={Timer} label="Avg days to R1 gate" value={`${nov.cycle}`} sub="Was 14.2 in Jun" series={MONTHLY.map((m) => m.cycle)} labels={months} fmt={(v) => `${v} d`} delta="29% faster" color={SERIES[3]} />
       </div>
       <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-3">
-        <Card delay={4} className="xl:col-span-2" title="Pipeline by stage" sub="Open value ($M). Gold bars are approval steps.">
+        <Card delay={4} className="xl:col-span-2" title="Pipeline by stage" sub="Open value by stage – hover a segment, click to drill in">
           <PipelineByStage data={byStage} />
         </Card>
         <Card delay={5} title="Bid deadlines" sub="Next due across the portfolio" action={<Badge tone="warn">{pending} awaiting approval</Badge>}>
-          <DueList list={due} />
+          <DeadlineTimeline items={timeline} onPick={(it) => nav(`/opportunity/${it.id}`)} />
         </Card>
       </div>
       <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-3">
@@ -91,9 +84,9 @@ function LeadershipDash() {
               <YAxis tick={axis} axisLine={false} tickLine={false} />
               <Tooltip {...tip} />
               <Legend iconType="circle" wrapperStyle={{ fontSize: 11 }} />
-              <Bar animationDuration={900} animationEasing="ease-out" dataKey="go" name="Go" stackId="a" fill={C.ok} maxBarSize={26} />
-              <Bar animationDuration={900} animationEasing="ease-out" dataKey="nogo" name="No-Go" stackId="a" fill={C.brand} radius={[5, 5, 0, 0]} maxBarSize={26} />
-              <Line animationDuration={900} animationEasing="ease-out" dataKey="overrides" name="AD overrides" stroke={C.gold} strokeWidth={2.5} dot={{ r: 3 }} />
+              <Bar animationDuration={900} animationEasing="ease-out" dataKey="go" name="Go" stackId="a" fill={SERIES[3]} stroke="#fff" strokeWidth={2} maxBarSize={26} />
+              <Bar animationDuration={900} animationEasing="ease-out" dataKey="nogo" name="No-Go" stackId="a" fill={SERIES[0]} stroke="#fff" strokeWidth={2} radius={[5, 5, 0, 0]} maxBarSize={26} />
+              <Line animationDuration={900} animationEasing="ease-out" dataKey="overrides" name="AD overrides" stroke={SERIES[2]} strokeWidth={2} dot={{ r: 4, fill: SERIES[2], stroke: "#fff", strokeWidth: 2 }} />
             </ComposedChart>
           </ResponsiveContainer>
         </Card>
@@ -103,32 +96,17 @@ function LeadershipDash() {
               <XAxis type="number" hide />
               <YAxis type="category" dataKey="reason" tick={{ ...axis, fontSize: 11 }} width={140} axisLine={false} tickLine={false} />
               <Tooltip {...tip} />
-              <Bar animationDuration={900} animationEasing="ease-out" dataKey="count" fill={C.brand} radius={[0, 6, 6, 0]} maxBarSize={18} label={{ position: "right", fontSize: 11, fill: C.ink }} />
+              <Bar animationDuration={900} animationEasing="ease-out" dataKey="count" fill={SERIES[0]} radius={[0, 4, 4, 0]} maxBarSize={18} label={{ position: "right", fontSize: 11, fill: C.ink }} />
             </BarChart>
           </ResponsiveContainer>
         </Card>
-        <Card delay={8} title="Open value by region" sub="$M">
-          <ResponsiveContainer width="100%" height={230}>
-            <BarChart data={regions} layout="vertical" margin={{ left: 18, right: 30 }}>
-              <XAxis type="number" hide />
-              <YAxis type="category" dataKey="region" tick={axis} width={110} axisLine={false} tickLine={false} />
-              <Tooltip {...tip} formatter={(v) => `$${v.toFixed(1)}M`} />
-              <Bar animationDuration={900} animationEasing="ease-out" dataKey="value" fill={C.gold} radius={[0, 6, 6, 0]} maxBarSize={18} label={{ position: "right", fontSize: 11, fill: C.ink, formatter: (v) => `$${v.toFixed(0)}M` }} />
-            </BarChart>
-          </ResponsiveContainer>
+        <Card delay={8} title="Open value by region" sub="Area = share of open pipeline">
+          <Treemap data={regions.map((r) => ({ name: r.region, value: r.value }))} fmt={(v) => `$${v.toFixed(0)}M`} />
         </Card>
       </div>
       <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <Card delay={4} title="November R0 outcomes" sub="31 opportunities evaluated">
-          <ResponsiveContainer width="100%" height={200}>
-            <PieChart>
-              <Pie animationDuration={900} animationEasing="ease-out" data={outcome} dataKey="value" innerRadius={55} outerRadius={80} paddingAngle={2}>
-                {outcome.map((d) => <Cell key={d.name} fill={d.color} />)}
-              </Pie>
-              <Tooltip {...tip} />
-              <Legend iconType="circle" wrapperStyle={{ fontSize: 11 }} />
-            </PieChart>
-          </ResponsiveContainer>
+        <Card delay={4} title="November R0 outcomes" sub={`${nov.created} opportunities evaluated · each square = 2%`}>
+          <Waffle parts={outcome} />
         </Card>
         <Card delay={5} className="lg:col-span-2" title="What changed with the new R0" sub="Effect of the redesigned Opportunity Evaluation">
           <div className="grid gap-3 sm:grid-cols-3">
@@ -206,7 +184,17 @@ function CommOpsDash() {
           </div>
         </Card>
       </div>
-      <div className="mt-4"><Card delay={8} title="Pipeline by stage" sub="Open value ($M)"><PipelineByStage data={byStage} /></Card></div>
+      <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-3">
+        <Card delay={8} className="xl:col-span-2" title="Pipeline by stage" sub="Open value by stage – hover a segment"><PipelineByStage data={byStage} /></Card>
+        <Card delay={9} title="R1 gate readiness" sub="Selected workstreams complete, per bid">
+          <div className="space-y-3">
+            {r1.map((o, i) => { const g = gateReadiness(o); return (
+              <button key={o.id} onClick={() => nav(`/opportunity/${o.id}/r1`)} className="block w-full rounded-lg p-1 text-left hover:bg-[#faf7f4]">
+                <Ring size={58} stroke={7} value={g.done.length} max={g.required.length || 1} color={g.ready ? STATUS.ok : SERIES[i % 4]} label={o.name} sub={`${g.done.length} of ${g.required.length} streams · due ${fmtDate(o.bidDue)}`} />
+              </button>); })}
+          </div>
+        </Card>
+      </div>
     </>
   );
 }
@@ -314,7 +302,8 @@ function ADDash() {
 function TeamDash() {
   const { opps } = useStore();
   const tasks = opps.filter((o) => o.stage === "R1" && !o.closed).flatMap((o) => WORKSTREAMS.map((w) => ({ o, w, s: o.r1.workstreams[w.id] }))).filter((t) => !["Complete", "Not required"].includes(t.s.status));
-  const byTeam = WORKSTREAMS.map((w) => ({ team: w.label.split(" (")[0], open: tasks.filter((t) => t.w.id === w.id).length }));
+  const byTeam = WORKSTREAMS.map((w) => { const l = tasks.filter((t) => t.w.id === w.id); return { team: w.label.split(" (")[0], open: l.length, by: l.reduce((a, t) => ({ ...a, [t.s.status]: (a[t.s.status] || 0) + 1 }), {}) }; });
+  const statusOrder = [["In progress", SERIES[1]], ["Waiting", SERIES[2]], ["Not started", "#a39a92"]];
   return (
     <>
       <PageHeader title="R1 team workload" sub="Parallel workstreams launched after each R0 Go" />
@@ -325,16 +314,22 @@ function TeamDash() {
         <Stat delay={3} icon={CheckCircle2} tone="ok" label="Completed this week" value={11} />
       </div>
       <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-3">
-        <Card delay={7} className="xl:col-span-2" title="Open tasks by team">
-          <ResponsiveContainer width="100%" height={240}>
-            <BarChart data={byTeam} margin={{ left: -20 }}>
-              <CartesianGrid vertical={false} stroke={C.line} />
-              <XAxis dataKey="team" tick={axis} axisLine={false} tickLine={false} />
-              <YAxis tick={axis} axisLine={false} tickLine={false} allowDecimals={false} />
-              <Tooltip {...tip} />
-              <Bar animationDuration={900} animationEasing="ease-out" dataKey="open" fill={C.brand} radius={[6, 6, 0, 0]} maxBarSize={40} />
-            </BarChart>
-          </ResponsiveContainer>
+        <Card delay={7} className="xl:col-span-2" title="Open tasks by team" sub="Split by status">
+          <div className="space-y-4">
+            {byTeam.map((t, ti) => {
+              const max = Math.max(...byTeam.map((x) => x.open), 1);
+              return (
+                <div key={t.team} className="grid grid-cols-[110px_1fr_28px] items-center gap-3">
+                  <span className="truncate text-sm font-semibold text-ink">{t.team}</span>
+                  <div className="flex h-6 gap-[2px]">
+                    {statusOrder.map(([st, col]) => { const n = t.by[st] || 0; return n ? <div key={st} title={`${st}: ${n}`} className="grow-x grid place-items-center rounded-[4px] text-[10px] font-bold text-white" style={{ width: `${(n / max) * 100}%`, background: col, animationDelay: `${ti * 80}ms` }}>{n}</div> : null; })}
+                  </div>
+                  <span className="text-right text-sm font-bold tabular-nums text-ink">{t.open}</span>
+                </div>
+              );
+            })}
+            <div className="flex gap-4 pt-1 text-xs">{statusOrder.map(([st, col]) => <span key={st} className="flex items-center gap-1.5 text-muted"><span className="h-2.5 w-2.5 rounded-[3px]" style={{ background: col }} />{st}</span>)}</div>
+          </div>
         </Card>
         <Card delay={8} title="Due next" action={<Link to="/tasks" className="text-xs font-semibold text-brand">All tasks →</Link>}>
           <div className="space-y-2">

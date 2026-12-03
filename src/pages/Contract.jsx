@@ -6,6 +6,7 @@ import { useStore } from "../store";
 import { fmtMoney, fmtDate, offeringsOf, R2_LEGAL_ITEMS, HIGH_RISK_ITEMS, R4_PLANS, ALIGN_CATS, JOB_MASTER, TODAY } from "../data";
 import { doaFor } from "./R1";
 import { Badge, Button, Card, Avatar, Empty, cx } from "../components/ui";
+import { Waterfall, Ring, STATUS, fmtM } from "../components/viz";
 
 const inp = "mt-1 h-9 w-full rounded-lg border border-line bg-white px-3 text-sm outline-none focus:border-gold focus:ring-2 focus:ring-gold/20 disabled:bg-[#faf7f4]";
 const today = () => TODAY.toISOString().slice(0, 10);
@@ -229,6 +230,10 @@ function SovStep({ o, can }) {
           </tbody>
         </table>
       </div>
+      <div className="mt-4 rounded-xl border border-line p-3">
+        <div className="mb-1 text-xs font-semibold text-ink">As-bid → as-sold bridge</div>
+        <Waterfall start={off.reduce((a, x) => a + x.amount, 0)} steps={off.map((x) => ({ label: x.label, value: (lines[x.id].won ? Number(lines[x.id].amount) || 0 : 0) - x.amount }))} fmt={fmtM} height={190} />
+      </div>
       <div className={cx("mt-3 flex items-center gap-2 rounded-lg px-3 py-2 text-xs", match ? "bg-ok-soft text-ok" : "bg-warn-soft text-[#8a5a00]")}>
         {match ? <CheckCircle2 size={14} /> : <AlertTriangle size={14} />} {match ? "Matches the Closed Won contract value." : `Must match the contract value ${money(target)} – ${tot > target ? "over" : "short"} by ${money(Math.abs(tot - target))}.`}
       </div>
@@ -260,6 +265,7 @@ function R2Summary({ o, onClose }) {
             <div key={k} className="rounded-xl bg-[#faf7f4] p-3"><div className="text-[11px] text-muted">{k}</div><div className={cx("text-lg font-bold", i === 2 ? (v < 0 ? "text-bad" : "text-ok") : "text-ink")}>{i === 2 && v >= 0 ? "+" : ""}{fmtMoney(Math.abs(v)) === "$0K" ? "$0" : (v < 0 ? "−" : "") + fmtMoney(Math.abs(v))}</div></div>
           ))}
         </div>
+        <div className="mt-4 rounded-xl border border-line p-3"><Waterfall start={asBid} steps={off.map((x) => { const l = o.r2.sov.lines[x.id]; return { label: x.label, value: (l.won ? Number(l.amount) || 0 : 0) - x.amount }; })} fmt={fmtM} height={200} /></div>
         <table className="mt-4 w-full text-sm">
           <thead className="text-left text-[11px] uppercase tracking-wide text-muted"><tr><th className="pb-2">Offering</th><th className="pb-2 text-right">As bid</th><th className="pb-2 text-right">As sold</th><th className="pb-2 text-right">Delta</th></tr></thead>
           <tbody>{off.map((x) => { const l = o.r2.sov.lines[x.id]; const s = l.won ? Number(l.amount) || 0 : 0; return <tr key={x.id} className="border-t border-line"><td className="py-1.5 text-ink">{x.label}{!l.won && <Badge tone="muted" className="ml-1.5">Not won</Badge>}</td><td className="py-1.5 text-right text-muted">{fmtMoney(x.amount)}</td><td className="py-1.5 text-right text-ink">{s ? fmtMoney(s) : "$0"}</td><td className={cx("py-1.5 text-right font-semibold", s - x.amount < 0 ? "text-bad" : "text-ok")}>{s - x.amount < 0 ? "−" : "+"}{fmtMoney(Math.abs(s - x.amount))}</td></tr>; })}</tbody>
@@ -297,6 +303,7 @@ export function R2Contract({ o }) {
       </div>
       <div className="space-y-4">
         <Card title="R2 progress" sub={`Salesforce stage: ${o.r2.sfStage}`}>
+          <div className="mb-3"><Ring value={steps.filter(([, d]) => d).length} max={steps.length} color={p.sign ? STATUS.ok : "#a8383b"} label={`${steps.filter(([, d]) => d).length} of ${steps.length} steps`} sub={p.sign ? "Signed" : "In negotiation"} /></div>
           <ol className="space-y-2.5">{steps.map(([t, d], i) => <li key={t} className="flex items-center gap-2.5 text-sm">{d ? <CheckCircle2 size={17} className="text-ok" /> : <Circle size={17} className="text-line" />}<span className={d ? "text-ink" : "text-muted"}>{t}</span></li>)}</ol>
         </Card>
         <Card title="Approval to sign" sub="Same DOA as R1, on the as-sold contract value. Delegates cover absences.">
@@ -412,6 +419,7 @@ export function R3Handover({ o }) {
       </div>
       <div className="space-y-4">
         <Card title="R3 checklist" sub="R3 can't close until all are done">
+          {(() => { const n = [!!r3.kickoff, r3.ack, !!r3.pm, !!r3.jobLines, r3.jobNumbers.length > 0].filter(Boolean).length; return <div className="mb-3"><Ring value={n} max={5} color={n === 5 ? STATUS.ok : "#2f6fde"} label={`${n} of 5 done`} sub={n === 5 ? "Ready to hand over" : "Handover in progress"} /></div>; })()}
           <ol className="space-y-2.5">{[["Kickoff meeting recorded", !!r3.kickoff], ["Operations acknowledged", r3.ack], ["Project manager assigned", !!r3.pm], ["Job set-up form saved", !!r3.jobLines], ["J&E job number(s)", r3.jobNumbers.length > 0]].map(([t, d]) => <li key={t} className="flex items-center gap-2.5 text-sm">{d ? <CheckCircle2 size={17} className="text-ok" /> : <Circle size={17} className="text-line" />}<span className={d ? "text-ink" : "text-muted"}>{t}</span></li>)}</ol>
           {!done ? <Button className="mt-4 w-full" disabled={!can || !ready} onClick={() => actions.completeR3(o.id)}><ArrowRight size={15} /> Complete handover – start R4</Button>
             : <div className="mt-4 rounded-lg bg-ok-soft px-3 py-2 text-xs text-ok"><CheckCircle2 size={13} className="mr-1 inline" />Handover complete</div>}
