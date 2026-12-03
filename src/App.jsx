@@ -30,81 +30,51 @@ const ITEMS = {
   matrix: { to: "/config", label: "Configuration", icon: Settings2 },
 };
 
-function Sidebar({ open, onClose }) {
-  const { roleId, opps } = useStore();
-  const counts = {
-    ad: opps.filter((o) => o.stage === "AD" && !o.closed).length + opps.filter((o) => o.stage === "R1G" && !o.closed).length,
+function useCounts() {
+  const { opps } = useStore();
+  return {
+    ad: opps.filter((o) => ["AD", "R1G"].includes(o.stage) && !o.closed).length + opps.filter((o) => o.stage === "R2" && o.r2?.approval.requested && !o.r2.approval.approved && !o.closed).length,
     tasks: opps.filter((o) => o.stage === "R1" && !o.closed).reduce((n, o) => n + Object.values(o.r1.workstreams).filter((w) => ["In progress", "Not started", "Waiting"].includes(w.status)).length, 0),
   };
-  return (
-    <>
-      <div className={cx("fixed inset-0 z-30 bg-black/40 lg:hidden", open ? "block" : "hidden")} onClick={onClose} />
-      <aside className={cx("fixed inset-y-0 left-0 z-40 flex w-64 flex-col bg-ink text-[#efe9e2] transition-transform lg:translate-x-0", open ? "translate-x-0" : "-translate-x-full")}>
-        <div className="flex items-center justify-between px-5 pb-4 pt-5">
-          <div>
-            <div className="text-[17px] font-bold tracking-tight text-white">BrandSafway</div>
-            <div className="text-xs font-semibold uppercase tracking-[0.14em] text-gold">R-Process</div>
-          </div>
-          <button className="lg:hidden" onClick={onClose} aria-label="Close menu"><X size={18} /></button>
-        </div>
-        <nav className="mt-2 flex-1 space-y-1 px-3">
-          {NAV[roleId].map((k) => {
-            const it = ITEMS[k];
-            const Icon = it.icon;
-            const n = it.badge ? counts[it.badge] : 0;
-            return (
-              <NavLink key={k} to={it.to} end={it.end} onClick={onClose}
-                className={({ isActive }) => cx("flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition",
-                  isActive ? "bg-[#3a1516] text-white shadow-[inset_3px_0_0_#eaa22e]" : "text-[#cfc7be] hover:bg-white/5 hover:text-white")}>
-                <Icon size={17} />
-                <span className="flex-1">{it.label}</span>
-                {n > 0 && <span className="rounded-full bg-gold px-1.5 text-[11px] font-bold text-ink">{n}</span>}
-              </NavLink>
-            );
-          })}
-        </nav>
-        <div className="m-3 rounded-xl bg-white/5 p-3 text-[11px] leading-relaxed text-[#b9b0a6]">
-          Prototype with demo data. Decisions from design calls 1–3 and the 1–2 December workshops are built in.
-        </div>
-        <div className="flex items-center gap-2 border-t border-white/10 px-5 py-4">
-          <span className="text-[11px] text-[#9c938a]">Powered by</span>
-          <span className="rounded bg-white px-1.5 py-1"><img src="./kissflow-logo.png" alt="Kissflow" className="h-3.5" /></span>
-        </div>
-      </aside>
-    </>
-  );
 }
 
-function Topbar({ onMenu, onSearch }) {
-  const { role, actions, tour } = useStore();
+function NavItems({ vertical, onPick }) {
+  const { roleId } = useStore();
+  const counts = useCounts();
+  return NAV[roleId].map((k) => {
+    const it = ITEMS[k];
+    const Icon = it.icon;
+    const n = it.badge ? counts[it.badge] : 0;
+    return (
+      <NavLink key={k} to={it.to} end={it.end} onClick={onPick} title={it.label}
+        className={({ isActive }) => cx("relative flex items-center gap-2 whitespace-nowrap text-sm font-medium transition",
+          vertical ? "rounded-lg px-3 py-2.5" : "h-16 px-2.5",
+          isActive ? (vertical ? "bg-white/10 text-white" : "text-white after:absolute after:inset-x-2.5 after:bottom-0 after:h-[3px] after:rounded-t-full after:bg-gold") : "text-[#cfc7be] hover:text-white")}>
+        <Icon size={16} className={cx("opacity-80", !vertical && "xl:hidden 2xl:block")} />
+        <span className={vertical ? "" : "hidden xl:inline"}>{it.label}</span>
+        {n > 0 && <span className="rounded-full bg-gold px-1.5 text-[11px] font-bold leading-[18px] text-ink">{n}</span>}
+      </NavLink>
+    );
+  });
+}
+
+function RoleMenu() {
+  const { role, actions } = useStore();
   const [open, setOpen] = useState(false);
   return (
-    <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-line bg-white/90 px-4 backdrop-blur lg:px-8">
-      <button className="lg:hidden" onClick={onMenu} aria-label="Open menu"><Menu size={20} /></button>
-      <button onClick={onSearch} className="flex h-10 min-w-0 flex-1 items-center gap-2.5 rounded-xl border border-line bg-[#fcfbfa] px-3 text-sm text-muted transition hover:border-gold/50 hover:bg-white md:max-w-md">
-        <Search size={16} /><span className="truncate">Search opportunities, customers…</span>
-        <kbd className="ml-auto hidden rounded border border-line bg-white px-1.5 py-0.5 text-[10px] font-semibold sm:inline">⌘K</kbd>
+    <div className="relative">
+      <button onClick={() => setOpen(!open)} className="flex items-center gap-2.5 rounded-xl py-1.5 pl-1.5 pr-2.5 transition hover:bg-white/10">
+        <Avatar name={role.person} size={30} />
+        <div className="hidden text-left leading-tight 2xl:block">
+          <div className="text-[13px] font-semibold text-white">{role.person}</div>
+          <div className="text-[11px] text-[#b9b0a6]">Viewing as {role.label}</div>
+        </div>
+        <ChevronDown size={15} className="text-[#b9b0a6]" />
       </button>
-      <div className="hidden flex-1 md:block" />
-      {tour === null && (
-        <button onClick={() => actions.setTour(0)} className="press hidden h-10 items-center gap-2 rounded-xl bg-ink px-3.5 text-sm font-semibold text-white transition hover:bg-ink-2 sm:flex">
-          <PlayCircle size={16} className="text-gold" /> Guided demo
-        </button>
-      )}
-      <button onClick={actions.reset} className="hidden items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-muted hover:bg-[#f4f0ec] sm:flex" title="Reset demo data">
-        <RotateCcw size={14} /> Reset demo
-      </button>
-      <div className="relative">
-        <button onClick={() => setOpen(!open)} className="flex items-center gap-2.5 rounded-xl border border-line bg-white py-1.5 pl-1.5 pr-3 hover:bg-[#faf7f4]">
-          <Avatar name={role.person} size={30} />
-          <div className="text-left leading-tight">
-            <div className="text-[13px] font-semibold text-ink">{role.person}</div>
-            <div className="text-[11px] text-muted">Viewing as {role.label}</div>
-          </div>
-          <ChevronDown size={15} className="text-muted" />
-        </button>
-        {open && (
-          <div className="absolute right-0 mt-2 w-72 overflow-hidden rounded-xl border border-line bg-white shadow-xl fade-in">
+      {open && (
+        <>
+          <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
+          <div className="absolute right-0 z-50 mt-2 w-72 overflow-hidden rounded-xl border border-line bg-white shadow-xl fade-in">
             <div className="border-b border-line px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wide text-muted">Switch role (demo)</div>
             {ROLES.map((r) => (
               <button key={r.id} onClick={() => { actions.setRole(r.id); setOpen(false); window.location.hash = "#/"; }}
@@ -117,9 +87,52 @@ function Topbar({ onMenu, onSearch }) {
               </button>
             ))}
           </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+function TopNav({ onSearch }) {
+  const { actions, tour } = useStore();
+  const [menu, setMenu] = useState(false);
+  return (
+    <header className="sticky top-0 z-30 bg-ink text-[#efe9e2] shadow-[0_1px_0_rgba(255,255,255,0.06)]">
+      <div className="mx-auto flex h-16 max-w-[1400px] items-center gap-2 px-4 lg:px-8">
+        <button className="mr-1 rounded-lg p-1.5 hover:bg-white/10 lg:hidden" onClick={() => setMenu(!menu)} aria-label="Menu">{menu ? <X size={20} /> : <Menu size={20} />}</button>
+        <NavLink to="/" className="mr-4 shrink-0 leading-none">
+          <div className="text-[16px] font-bold tracking-tight text-white">BrandSafway</div>
+          <div className="mt-0.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-gold">R-Process</div>
+        </NavLink>
+        <nav className="hidden min-w-0 flex-1 items-center lg:flex"><NavItems /></nav>
+        <div className="flex-1 lg:hidden" />
+        <button onClick={onSearch} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-sm text-[#cfc7be] transition hover:bg-white/10 hover:text-white" title="Search (⌘K)">
+          <Search size={15} />
+        </button>
+        {tour === null && (
+          <button onClick={() => actions.setTour(0)} className="press hidden h-9 items-center gap-2 rounded-lg bg-gold px-3 text-sm font-semibold text-ink transition hover:brightness-95 sm:flex">
+            <PlayCircle size={16} /><span className="hidden md:inline">Guided demo</span>
+          </button>
         )}
+        <button onClick={actions.reset} className="hidden h-9 items-center rounded-lg px-2 text-[#b9b0a6] hover:bg-white/10 hover:text-white sm:flex" title="Reset demo data" aria-label="Reset demo data"><RotateCcw size={15} /></button>
+        <RoleMenu />
       </div>
+      {menu && <nav className="space-y-1 border-t border-white/10 px-3 py-3 lg:hidden fade-in"><NavItems vertical onPick={() => setMenu(false)} />
+        <div className="mt-2 flex gap-2 border-t border-white/10 pt-3 sm:hidden">
+          <button onClick={() => { actions.setTour(0); setMenu(false); }} className="flex h-9 flex-1 items-center justify-center gap-2 rounded-lg bg-gold text-sm font-semibold text-ink"><PlayCircle size={16} /> Guided demo</button>
+          <button onClick={() => { actions.reset(); setMenu(false); }} className="flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm text-[#cfc7be] hover:bg-white/10"><RotateCcw size={14} /> Reset</button>
+        </div></nav>}
     </header>
+  );
+}
+
+function Footer() {
+  return (
+    <footer className="mx-auto flex max-w-[1400px] flex-wrap items-center gap-3 border-t border-line px-4 py-5 text-[11px] text-muted lg:px-8">
+      <span>Prototype with demo data. Decisions from design calls 1–3 and the 1–2 December workshops are built in.</span>
+      <span className="flex-1" />
+      <span className="flex items-center gap-2">Powered by <img src="./kissflow-logo.png" alt="Kissflow" className="h-3.5" /></span>
+    </footer>
   );
 }
 
@@ -129,22 +142,20 @@ function Toast() {
   const Icon = { ok: CheckCircle2, warn: AlertTriangle, bad: XCircle }[toast.tone] || CheckCircle2;
   const color = { ok: "text-ok", warn: "text-warn", bad: "text-bad" }[toast.tone];
   return (
-    <div key={toast.id} className="slideup fixed bottom-6 left-4 z-[60] flex lg:left-72 items-center gap-3 rounded-xl bg-ink px-4 py-3 text-sm font-medium text-white shadow-2xl">
+    <div key={toast.id} className="slideup fixed bottom-6 left-4 z-[60] flex items-center gap-3 rounded-xl bg-ink px-4 py-3 text-sm font-medium text-white shadow-2xl">
       <Icon size={18} className={color} /> {toast.msg}
     </div>
   );
 }
 
 function Shell() {
-  const [menu, setMenu] = useState(false);
   const [search, setSearch] = useState(false);
   const loc = useLocation();
   return (
     <div className="min-h-full">
-      <Sidebar open={menu} onClose={() => setMenu(false)} />
-      <div className="lg:pl-64">
-        <Topbar onMenu={() => setMenu(true)} onSearch={() => setSearch(true)} />
-        <main key={loc.pathname} className="mx-auto max-w-[1400px] px-4 py-6 pb-40 lg:px-8 rise">
+      <TopNav onSearch={() => setSearch(true)} />
+      <div>
+        <main key={loc.pathname} className="mx-auto max-w-[1400px] px-4 py-6 pb-24 lg:px-8 rise">
           <Routes>
             <Route path="/" element={<Dashboard />} />
             <Route path="/opportunities" element={<Opportunities />} />
@@ -158,6 +169,7 @@ function Shell() {
             <Route path="/new" element={<NewBid />} />
           </Routes>
         </main>
+        <Footer />
       </div>
       <Toast />
       <CommandPalette open={search} setOpen={setSearch} />
